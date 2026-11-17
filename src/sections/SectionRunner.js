@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useScreenCovered, ScreenCoveredContext, PopupContext } from '../utils/screenCover';
 import { useScreen, track } from '../analytics';
 import { useStageCursor } from '../utils/cursor';
@@ -44,14 +44,24 @@ export default function SectionRunner({ steps, context }) {
     return n < steps.length ? n : i;
   };
 
+  // One move per click: a second next / back / jump within a moment of the last one is
+  // the tail of a double-click, landing on the new screen's button in the same spot
+  const lastMove = useRef(0);
+  const mayMove = () => {
+    const now = performance.now();
+    if (now - lastMove.current < 350) return false;
+    lastMove.current = now;
+    return true;
+  };
+
   const nav = {
-    next: () => setIndex(nextIndex),
+    next: () => { if (mayMove()) setIndex(nextIndex); },
     // Back also passes over `passThrough` steps (the factory-walk transitions) -
     // stepping back onto one would just replay the walk and bounce forward again.
     back: () => {
       let n = index - 1;
       while (n >= 0 && (isSkipped(n) || steps[n].passThrough)) n--;
-      if (n < 0) return;
+      if (n < 0 || !mayMove()) return;
       track('nav_back', { from: steps[index].key, to: steps[n].key });
       setIndex(n);
     },
@@ -61,7 +71,7 @@ export default function SectionRunner({ steps, context }) {
     // for a step something explicitly jumps to by name).
     goto: (key, reason) => {
       const target = steps.findIndex(s => s.key === key);
-      if (target === -1) return;
+      if (target === -1 || !mayMove()) return;
       track('nav_jump', {
         from: current ? current.key : null,
         to: key,

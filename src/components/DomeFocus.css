@@ -95,3 +95,13 @@
 @media (prefers-reduced-motion: reduce) {
   .fortune-focus, .fortune-focus-timer.urgent { animation: none; }
 }
+
+/* Short windows (small laptops, browser zoom): a smaller board, so all the domes and
+   the counter / Next button stay on screen */
+@media (max-height: 720px) {
+  .level1-game-screen .dome-slot { width: 112px; height: 112px; }
+  .level1-game-screen .domes-tray-5 { min-height: 0; gap: 8px; padding: 14px; }
+  .level1-game-screen .domes-tray-6 { min-height: 0; gap: 12px; padding: 16px; }
+  .level1-game-screen .level1-game-layout { margin-top: 0; }
+  .level1-game-screen .level1-footer { margin-top: 10px; height: 52px; }
+}

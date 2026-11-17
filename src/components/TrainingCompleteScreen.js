@@ -13,7 +13,7 @@ const TRAY_COOKIES = [148, 176, 204, 232];
 function CompleteScene() {
   return (
     <svg className="tc-svg" viewBox="0 0 360 200" role="img"
-         aria-label="A tray of fortune cookies with a ribbon banner reading training complete">
+         aria-label="A tray of fortune cookies with a ribbon banner reading practice done">
       <circle className="tc-glow" cx="180" cy="100" r="92" />
 
       {SPARKLES.map(s => (
@@ -26,7 +26,7 @@ function CompleteScene() {
         <polygon className="tc-ribbon-tail" points="112,30 128,30 118,52 104,52" />
         <polygon className="tc-ribbon-tail" points="232,30 248,30 256,52 242,52" />
         <rect className="tc-ribbon-band" x="96" y="16" width="168" height="30" rx="6" />
-        <text className="tc-ribbon-text" x="180" y="36" textAnchor="middle">TRAINING COMPLETE</text>
+        <text className="tc-ribbon-text" x="180" y="36" textAnchor="middle">PRACTICE DONE</text>
       </g>
 
       {/* bench + tray of cookies */}
@@ -52,15 +52,18 @@ function CompleteScene() {
   );
 }
 
+// It follows the practice trays (the part's pre-test) and leads into the Briefing Room,
+// where the rules are taught - so it neither praises a score nobody has seen nor says
+// training is over before it has started.
 export default function TrainingCompleteScreen({ onNext }) {
   return (
-    <StoryScreen kicker="Training" title="Good job!" icon={SEAL_ICONS.hat} centered onNext={onNext} nextLabel="Continue">
+    <StoryScreen kicker="Training" title="Practice trays done" icon={SEAL_ICONS.hat} centered onNext={onNext} nextLabel="Continue">
       <div className="ff-scene tc-scene">
         <CompleteScene />
       </div>
       <p className="ff-text">
-        You have completed your training at Fortunery. You&rsquo;re now ready to move to
-        the sorting floor for your first shift.
+        That was a first look at the fortunes. Next, the Briefing Room shows you how to
+        tell a faulty fortune from a valid one before your first shift.
       </p>
     </StoryScreen>
   );

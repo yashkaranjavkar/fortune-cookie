@@ -20,7 +20,18 @@ export default function SearchableDropdown({ options, value = '', placeholder, o
   // Right after choosing an option, show the whole list instead of just that option
   const filtered = query === value
     ? allOptions
-    : allOptions.filter(o => o.toLowerCase().includes(text.toLowerCase()));
+    : allOptions
+      .filter(o => o.toLowerCase().includes(text.toLowerCase()))
+      // best match first: the exact name, then names starting with what was typed,
+      // then names with a word starting with it, then the rest (typing "India" lists
+      // India before British Indian Ocean Territory)
+      .map((o, i) => {
+        const name = o.toLowerCase(); const q = text.toLowerCase();
+        const rank = name === q ? 0 : name.startsWith(q) ? 1 : name.split(/[\s(,-]+/).some(w => w.startsWith(q)) ? 2 : 3;
+        return { o, i, rank };
+      })
+      .sort((a, b) => a.rank - b.rank || a.i - b.i)
+      .map(x => x.o);
   const canAdd = allowAdd && text && !exact;
 
   const choose = (option) => {

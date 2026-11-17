@@ -8,12 +8,16 @@ export default function Level3Section({ onComplete }) {
   const [faultyItems, setFaultyItems] = useState([]);
   const [approvedItems, setApprovedItems] = useState([]);
   const [markedFortunes, setMarkedFortunes] = useState([]);
+  const [inspectionScore, setInspectionScore] = useState(0);
+  const [sortingScore, setSortingScore] = useState(0);
 
   const context = {
     onComplete,
     faultyItems, setFaultyItems,
     approvedItems, setApprovedItems,
     markedFortunes, setMarkedFortunes,
+    inspectionScore, setInspectionScore,
+    sortingScore, setSortingScore,
   };
 
   return <SectionRunner steps={LEVEL3_STEPS} context={context} />;

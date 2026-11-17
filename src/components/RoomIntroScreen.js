@@ -74,7 +74,7 @@ function RoomFromMap({ handoff, stopKey, windowRef }) {
 //
 // Straight after a map walk, the room the walk zoomed into flies into the window first
 // (RoomFromMap) and fades to reveal the screen behind it.
-export default function RoomIntroScreen({ stopKey, subtitle, onDone, duration = 3400 }) {
+export default function RoomIntroScreen({ stopKey, subtitle, blurb, onDone, duration = 3400 }) {
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
 
@@ -170,7 +170,7 @@ export default function RoomIntroScreen({ stopKey, subtitle, onDone, duration = 
           <div className="ri-art" style={{ width: win.width + 2 * c.frame, height: win.height + 2 * c.frame, borderWidth: c.frame }}>
             <div className="ri-window" ref={windowRef} />
           </div>
-          <p className="ri-blurb" style={{ height: c.footH }}>{stop.blurb}</p>
+          <p className="ri-blurb" style={{ height: c.footH }}>{blurb || stop.blurb}</p>
         </div>
       </div>
       {handoff && <RoomFromMap handoff={handoff} stopKey={stopKey} windowRef={windowRef} />}

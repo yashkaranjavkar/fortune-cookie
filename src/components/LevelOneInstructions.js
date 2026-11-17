@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import InvalidURLExplainer from './InvalidURLExplainer';
-import { RulesLayout, BalloonRefresherScreen } from './RulesScreens';
+import { RulesLayout } from './RulesScreens';
 import { useCurrency } from '../utils/currency';
 import cookieIntact from '../assets/Drawings/fortune cookie.png';
 import cookieBroken from '../assets/wisecrack-ui-kit/wisecrack-ui-kit/svg/cookie-broken.svg';
 
-// Level 1 rules screens: the Fortunery storefront + ledger card (RulesScreens.js)
-const LevelOneLayout = ({ title, onBack, onNext, children }) => (
-  <RulesLayout level={1} title={title} onBack={onBack} onNext={onNext}>
+// Level 1 rules screens: the Fortunery storefront + ledger card (RulesScreens.js).
+// stepIndex/totalSteps (optional) show the step dots, so players can see how short the rules are.
+const LevelOneLayout = ({ title, stepIndex, totalSteps, onBack, onNext, children }) => (
+  <RulesLayout level={1} title={title} step={stepIndex} steps={totalSteps} onBack={onBack} onNext={onNext}>
     {children}
   </RulesLayout>
 );
@@ -31,19 +32,26 @@ const REWARD_CASES = [
     title: 'Sorting out one valid fortune as faulty',
     note: 'A good one was turned away',
     icons: [cookieIntact]
+  },
+  // matches SORT_REWARD_AMOUNT.spoilt and the Timer Ends training screen
+  {
+    key: 'spoilt', kind: 'lose', amount: '−', value: 800,
+    title: "Letting a fortune's timer run out",
+    note: 'An unsorted cookie spoils',
+    icons: [cookieBroken]
   }
 ];
 
-export function PaymentScreen({ onBack, onNext }) {
+export function PaymentScreen({ onBack, onNext, stepIndex, totalSteps }) {
   const currency = useCurrency();
   return (
-    <LevelOneLayout title="Payment for sorting" onBack={onBack} onNext={onNext}>
+    <LevelOneLayout title="Payment for sorting" stepIndex={stepIndex} totalSteps={totalSteps} onBack={onBack} onNext={onNext}>
       <div className="reward-screen">
         <div className="reward-hero">
           <div className={`reward-coin${currency.length > 1 ? ' wide' : ''}`} aria-hidden="true">{currency}</div>
           <div className="reward-hero-text">
             <div className="reward-headline">Every sort counts towards your incentive</div>
-            <div className="reward-sub">Your running total changes with each fortune you place.</div>
+            <div className="reward-sub">Each fortune you sort adds to &mdash; or takes from &mdash; your payout.</div>
           </div>
         </div>
 
@@ -66,31 +74,27 @@ export function PaymentScreen({ onBack, onNext }) {
   );
 }
 
-// Screen 2: URLs are part of fortunes
-export function URLsPartScreen({ onBack, onNext }) {
+// Rules screen 1: valid vs faulty. Replaces the old "URLs are part of the fortunes" and
+// "Valid URL rule" screens, which only repeated what this one shows - the link is
+// highlighted in both examples, so the fortune's link doesn't need its own screen.
+// Keep the copy in step with RULE_SLIDES in Level1Game.js (the in-game balloon replay).
+export function ValidVsFaultyScreen({ onBack, onNext, stepIndex, totalSteps }) {
   return (
-    <LevelOneLayout title="Identifying Faulty Fortune" onBack={onBack} onNext={onNext}>
+    <LevelOneLayout title="Identifying Faulty Fortune" stepIndex={stepIndex} totalSteps={totalSteps} onBack={onBack} onNext={onNext}>
       <div className="center-content">
-        <div className="black-label">URLs are part of the fortunes</div>
-        <div className="fortune-box">
-          The brand new trailer of your favorite movie is soon going to stream on <span className="url-highlight">https://www.youtube.com/</span>
-          <span className="url-arrow">← URL</span>
-        </div>
-      </div>
-    </LevelOneLayout>
-  );
-}
+        <p className="rule-text">Every fortune has a link. <strong>Real link: valid. Fake link: faulty.</strong></p>
 
-// Screen 3: Valid URL Rule
-export function ValidRuleScreen({ onBack, onNext }) {
-  return (
-    <LevelOneLayout title="Identifying Faulty Fortune" onBack={onBack} onNext={onNext}>
-      <div className="center-content">
-        <p className="rule-text">1. If the URL mentioned in the fortune is correct then the fortune is valid.</p>
         <div className="valid-box">
           <span className="valid-label">Valid</span>
           <div className="fortune-box">
-            The brand new trailer of your favorite movie is soon going to stream on https://www.youtube.com/
+            The brand new trailer of your favorite movie is soon going to stream on <span className="url-highlight">https://www.youtube.com/</span>
+          </div>
+        </div>
+
+        <div className="faulty-box">
+          <span className="faulty-label">Faulty</span>
+          <div className="fortune-box">
+            The brand new trailer of your favorite movie is soon going to stream on <span className="red-highlight">http://www.yourtube.com/</span>
           </div>
         </div>
       </div>
@@ -98,10 +102,10 @@ export function ValidRuleScreen({ onBack, onNext }) {
   );
 }
 
-// Screen 4: Invalid URL Initial
+// (unused) Invalid URL initial: Invalid URL Initial
 export function InvalidInitialScreen({ onBack, onNext }) {
   return (
-    <LevelOneLayout title="Identifying invalid URL" onBack={onBack} onNext={onNext}>
+    <LevelOneLayout title="Spotting a fake link" onBack={onBack} onNext={onNext}>
       <div className="center-content">
         <p className="large-url">https://gtms.ultimatix.net</p>
       </div>
@@ -109,7 +113,8 @@ export function InvalidInitialScreen({ onBack, onNext }) {
   );
 }
 
-export function InvalidURLSequence({ onBack, onNext }) {
+// Rules screen 2: how to tell a fake link
+export function InvalidURLSequence({ onBack, onNext, stepIndex, totalSteps }) {
   const [stage, setStage] = useState(0); // 0: Initial, 1: Split, 2: Logic
 
   useEffect(() => {
@@ -124,7 +129,9 @@ export function InvalidURLSequence({ onBack, onNext }) {
 
   return (
     <LevelOneLayout
-      title="Identifying invalid URL"
+      title="Spotting a fake link"
+      stepIndex={stepIndex}
+      totalSteps={totalSteps}
       // Hide buttons until the last stage
       onBack={stage === 2 ? onBack : undefined}
       onNext={stage === 2 ? onNext : undefined}
@@ -136,33 +143,5 @@ export function InvalidURLSequence({ onBack, onNext }) {
     </LevelOneLayout>
   );
 }
-// Screen 7: Valid vs Faulty
-export function ValidVsFaultyScreen({ onBack, onNext }) {
-  return (
-    <LevelOneLayout title="Identifying Faulty Fortune" onBack={onBack} onNext={onNext}>
-      <div className="center-content">
-        <p className="rule-text">1. If the URL mentioned in the fortune is correct then the fortune is valid.</p>
-        <p className="rule-text">2. And if the URL is invalid then the fortune is faulty.</p>
-        
-        <div className="valid-box">
-          <span className="valid-label">Valid</span>
-          <div className="fortune-box">
-            The brand new trailer of your favorite movie is soon going to stream on https://www.youtube.com/
-          </div>
-        </div>
-        
-        <div className="faulty-box">
-          <span className="faulty-label">Faulty</span>
-          <div className="fortune-box">
-            The brand new trailer of your favorite movie is soon going to stream on <span className="red-highlight">http://www.yourtube.com/</span>
-          </div>
-        </div>
-      </div>
-    </LevelOneLayout>
-  );
-}
-
-// Screen 8: Balloons
-export function BalloonScreen({ onReplay, onNext }) {
-  return <BalloonRefresherScreen level={1} onReplay={onReplay} onNext={onNext} />;
-}
+// The balloon refresher no longer gets its own screen in Level 1: the balloons explain
+// themselves in-game (BalloonCluster's "Need the rules?" note opens as the level starts).

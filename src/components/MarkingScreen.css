@@ -67,3 +67,60 @@
   font-weight: 700;
   color: var(--ff-cream-text, #F2CF7A);
 }
+
+/* "Nothing wrong with this one" - a quiet button under each fortune */
+.marking-screen .marking-row { display: flex; flex-direction: column; align-items: flex-end; }
+.marking-screen .marking-row .fortune-paper { align-self: stretch; }
+.marking-none {
+  margin: 4px 0 0;
+  padding: 3px 10px;
+  border: 1px solid rgba(251, 240, 216, 0.45);
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(251, 240, 216, 0.85);
+  font: 600 12.5px var(--font-sans, sans-serif);
+  cursor: pointer;
+}
+.marking-none:hover { background: rgba(251, 240, 216, 0.12); }
+.marking-none.on { background: #FBF0D8; color: #4A1D1F; border-color: #FBF0D8; }
+/* The link in each fortune, split into parts the player taps to mark (MarkableFortune).
+   The parts sit flush, with no added space, so the link reads exactly as written (a
+   gap would look like a space in the address). Each part has its own underline,
+   stopping just short of its right edge, so the breaks show where one part ends.
+   Marked parts get the same blue marker as before, one block across a run of parts. */
+.mark-url { white-space: nowrap; }
+.mark-part {
+  display: inline;
+  margin: 0;
+  padding: 0 0 2px;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-image: linear-gradient(var(--orange-base), var(--orange-base));
+  background-size: calc(100% - 3px) 2px;
+  background-position: left bottom;
+  background-repeat: no-repeat;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+.mark-part:hover { background-color: color-mix(in srgb, var(--yellow-light) 60%, #fff); }
+.mark-part:focus-visible { outline: 2px solid var(--orange-deep); outline-offset: 1px; }
+.mark-part.marked {
+  background-color: #b3e5fc; /* the blue highlighter */
+  background-image: none;
+}
+.mark-part.run-start { border-top-left-radius: 3px; border-bottom-left-radius: 3px; }
+.mark-part.run-end { border-top-right-radius: 3px; border-bottom-right-radius: 3px; }
+.mark-hint {
+  display: block;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--grey-base);
+}
+
+/* each button sits right under its own fortune, with clear space before the next one */
+.marking-screen .marking-row { margin-bottom: 16px; }

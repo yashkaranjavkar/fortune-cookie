@@ -49,9 +49,17 @@ const FALLBACK = Object.keys(SUPER_CATEGORIES).slice(0, MAX_OPTIONS).map(name =>
 
 // [{ name, examples: [up to 3 of the country's top domains in it] }], most popular
 // first, plus where the list came from ('country' | 'global' | 'fallback')
+// Background-traffic domains: APIs, CDNs, update, time and DNS services that rank high
+// on Cloudflare Radar because devices call them, not because people visit them (e.g.
+// googleapis.com, windowsupdate.com, ntp.org, googlevideo.com, whatsapp.net). They're
+// left out of both the category scores and the examples - "Government & Politics:
+// ntp.org" told players nothing about what they browse.
+const BACKGROUND_DOMAIN = /(^|[.-])(apis?|cdn|static|update|ntp|dns|edge|ocsp|telemetry|metrics|analytics)([.-]|$)|googleapis|googlevideo|gstatic|doubleclick|googlesyndication|googleusercontent|windowsupdate|msftconnecttest|windows\.net|microsoftonline|office\.net|live\.net|trafficmanager|akamai|cloudfront|cloudflare|fastly|amazonaws|fbcdn|whatsapp\.net|tiktokcdn|apple-dns|icloud-content|aaplimg|xboxlive|digicert|root-servers|in-addr\.arpa|cdn|ipify|ipinfo|icanhazip|akadns|ampproject|gvt\d|msedge|azureedge|edgekey|edgesuite|lencr|tiktokv|ui\.com|flipkart\.net|sharepoint|cloud\.microsoft|azure\.com|sdk|launchdarkly|msidentity|grammarly\.io/i;
+export const isBackgroundDomain = (d) => BACKGROUND_DOMAIN.test(d);
+
 export function categoryOptions(countryCode) {
   const own = countryCode && domainData.countries[countryCode];
-  const list = own || domainData.global;
+  const list = (own || domainData.global || []).filter(({ d }) => !isBackgroundDomain(d));
   if (!list || !list.length) return { options: FALLBACK, source: 'fallback' };
 
   // A broad category scores more the more of the top domains are in it, and the

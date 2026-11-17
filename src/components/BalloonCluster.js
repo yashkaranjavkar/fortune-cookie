@@ -25,7 +25,10 @@ const SingleBalloon = () => (
 // The "Need the rules?" note beside the balloons: shown when the level starts, then it
 // tucks itself away into a small "i" button. Hovering or clicking the "i" brings it
 // back; it tucks away again a little after the pointer leaves.
-const NOTE_FIRST_MS = 5000; // how long it shows when the level starts
+// How long it shows when the level starts. The level loads underneath its "Now entering"
+// card (up to ~4.6s), and this note is now the balloons' only introduction (no rules
+// screen for them any more), so it stays up a good while after the card lifts.
+const NOTE_FIRST_MS = 10000;
 const NOTE_AGAIN_MS = 4000; // how long it stays after it's reopened and left alone
 
 export default function BalloonCluster({ popped, onPop, usesLeft }) {

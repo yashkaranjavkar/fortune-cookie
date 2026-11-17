@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import SortTray from './SortTray';
 import DeliveryTransition, { DELIVERY_MS } from './DeliveryTransition';
 import usePointerDrag from '../utils/usePointerDrag';
+import usePageVisible from '../utils/usePageVisible';
 import FortuneFocus from './FortuneFocus';
 import BalloonCluster from './BalloonCluster';
 import RulesOverlay from './RulesOverlay';
@@ -25,8 +26,17 @@ const RULE_SLIDES = [
     title: 'Identifying Faulty Fortune',
     content: (
       <>
-        <p className="l1-rules-text">1. Valid URL + matching context = valid.</p>
-        <p className="l1-rules-text">2. Even an invalid URL is fine if the fortune is warning you about it.</p>
+        <p className="l1-rules-text">
+          A fortune is valid only if <strong>the link is real</strong> and <strong>the fortune is about that website</strong>
+          {' '}&mdash; or if it <strong>warns you</strong> about a fake link.
+        </p>
+
+        <div className="l1-rules-box valid">
+          <span className="l1-rules-box-label valid">Valid</span>
+          <div className="l1-rules-fortune-box">
+            The brand new trailer of your favorite movie is soon going to stream on https://www.youtube.com/
+          </div>
+        </div>
 
         <div className="l1-rules-box faulty">
           <span className="l1-rules-box-label faulty">Faulty</span>
@@ -45,7 +55,7 @@ const RULE_SLIDES = [
     )
   },
   {
-    title: 'Identifying invalid URL',
+    title: 'Spotting a fake link',
     content: <InvalidURLExplainer stage={2} />
   }
 ];
@@ -91,23 +101,53 @@ export default function Level3Game({ onComplete }) {
     if (activeDome !== null && domes[activeDome].status === 'open') stats.revealed(activeDome, domes[activeDome].fortune || null);
   }, [activeDome]); // eslint-disable-line
 
-  // Countdown timer - paused (not reset) while the rules overlay is open
+  // Countdown timer - paused (not reset) while the rules overlay is open, and while the
+  // game's tab isn't on screen (usePageVisible)
+  const pageVisible = usePageVisible();
   useEffect(() => {
-    if (activeDome !== null && domes[activeDome].status === 'open' && !rulesOpen) {
+    if (activeDome !== null && domes[activeDome].status === 'open' && !rulesOpen && pageVisible) {
       intervalRef.current = setInterval(() => {
         setTimer((prev) => {
-          if (prev <= 1) {
-            clearInterval(intervalRef.current);
-            handleWaste(activeDome);
-            return 0;
-          }
-          if (prev - 1 <= 3) playSound('timer-tick');
-          return prev - 1;
+          if (prev - 1 <= 3 && prev - 1 > 0) playSound('timer-tick');
+          return Math.max(0, prev - 1);
         });
       }, 1000);
     }
     return () => clearInterval(intervalRef.current);
-  }, [activeDome, rulesOpen]);
+  }, [activeDome, rulesOpen, pageVisible]);
+  // Time's up: handled here rather than inside the state update above, which must not
+  // set other components' state (the mascot) - React warned about it
+  useEffect(() => {
+    if (timer === 0 && activeDome !== null && domes[activeDome].status === 'open') {
+      clearInterval(intervalRef.current);
+      handleWaste(activeDome);
+    }
+  }, [timer]); // eslint-disable-line
+
+  const openDome = (index) => {
+    setDomes(prev => prev.map((d, i) => i === index ? { ...d, status: 'open', fortune: nextFortune(prev) } : d));
+    setTimer(10);
+    setActiveDome(index);
+    playSound('dome-lift');
+    fireMascot('domeRevealed');
+  };
+
+  // Keyboard: Enter or Space lifts the next dome; with a fortune open, the left arrow
+  // puts it in the Faulty tray and the right arrow in the Approved tray
+  useEffect(() => {
+    const onKey = (e) => {
+      if (rulesOpen || phase !== 'sorting' || e.repeat) return;
+      if (activeDome !== null) {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); drag.cancel(); handleDrop('faulty'); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); drag.cancel(); handleDrop('approved'); }
+      } else if ((e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('button, a, input'))) {
+        const next = domes.findIndex(d => d.status === 'closed');
+        if (next !== -1 && !hoverTimeout.current) { e.preventDefault(); openDome(next); }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }); // re-bound every render, so it always sees the current round
 
   const handleMouseEnter = (index) => {
     // Only one dome may be mid-hover or open at a time - guard both against another
@@ -116,13 +156,18 @@ export default function Level3Game({ onComplete }) {
     if (domes[index].status === 'closed' && activeDome === null && !hoverTimeout.current) {
       hoverTimeout.current = setTimeout(() => {
         hoverTimeout.current = null;
-        setDomes(prev => prev.map((d, i) => i === index ? { ...d, status: 'open', fortune: nextFortune(prev) } : d));
-        setTimer(10);
-        setActiveDome(index);
-        playSound('dome-lift');
-        fireMascot('domeRevealed');
+        openDome(index);
       }, 300);
     }
+  };
+
+  // A tap (or click) lifts a dome straight away - touch screens have no hover, and
+  // a mouse player who clicks shouldn't have to wait for the hover delay
+  const tapDome = (index) => {
+    if (domes[index].status !== 'closed' || activeDome !== null) return;
+    clearTimeout(hoverTimeout.current);
+    hoverTimeout.current = null;
+    openDome(index);
   };
 
   const handlePopBalloon = (key) => {
@@ -237,6 +282,7 @@ export default function Level3Game({ onComplete }) {
                   key={index}
                   className={`dome-slot ${dome.status}`}
                   onMouseEnter={() => handleMouseEnter(index)}
+                  onClick={() => tapDome(index)}
                   onMouseLeave={handleMouseLeave}
                 >
                   {dome.status === 'closed' && <img src={domeClosed} alt="Dome" className="dome-img" />}

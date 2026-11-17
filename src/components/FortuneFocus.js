@@ -14,7 +14,7 @@ export default function FortuneFocus({ text, timer, dragging, handleProps }) {
       <div className={`fortune-drag fortune-slip fortune-focus-slip${dragging ? ' dragging' : ''}`} {...handleProps}>
         {text}
       </div>
-      <div className="fortune-focus-hint" aria-hidden="true">Drag it into the right tray</div>
+      <div className="fortune-focus-hint">Drag it into the right tray &nbsp;&middot;&nbsp; or press &larr; Faulty / &rarr; Approved</div>
     </div>,
     host
   );

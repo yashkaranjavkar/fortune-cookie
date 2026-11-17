@@ -5,13 +5,19 @@ import { countryNames, countryByName } from '../data/countries';
 import { track, identify, startTimer } from '../analytics';
 import './PlayerDetailsScreen.css';
 
+// TCS Employee IDs are 4-10 digits (the field already keeps it to digits, at most 10)
+const MIN_ID_DIGITS = 4;
+
 // The three details asked before the game starts (the start of Part 1, see
 // src/config/gameFlow.js): Employee ID, designation and country. Deliberately plain -
 // no game branding, art or sound - since the game itself hasn't started yet.
 export default function PlayerDetailsScreen({
   employeeId, setEmployeeId, designation, setDesignation, region, setRegion, onConfirm,
 }) {
-  const canContinue = Boolean(employeeId.trim() && designation && region);
+  // An ID needs at least MIN_ID_DIGITS digits - a 1-digit "7" went through before and
+  // left records that can't be matched to anyone
+  const idTooShort = employeeId.trim().length > 0 && employeeId.trim().length < MIN_ID_DIGITS;
+  const canContinue = Boolean(employeeId.trim().length >= MIN_ID_DIGITS && designation && region);
   const timer = useRef(startTimer());
 
   const handleSubmit = (e) => {
@@ -46,10 +52,15 @@ export default function PlayerDetailsScreen({
             type="text"
             inputMode="numeric"
             value={employeeId}
-            onChange={(e) => setEmployeeId(e.target.value)}
+            // digits only, and no longer than an ID can be
+            onChange={(e) => setEmployeeId(e.target.value.replace(/\D/g, '').slice(0, 10))}
             placeholder="e.g. 975211"
             autoComplete="off"
+            aria-describedby={idTooShort ? 'pd-emp-id-hint' : undefined}
           />
+          {idTooShort && (
+            <p className="pd-field-hint" id="pd-emp-id-hint">An Employee ID has at least {MIN_ID_DIGITS} digits.</p>
+          )}
         </div>
 
         <div className="pd-field">

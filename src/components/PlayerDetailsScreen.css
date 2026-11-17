@@ -125,3 +125,6 @@
 .pd-actions .pd-btn { flex: 1; }
 .pd-btn.pd-btn-ghost { background: #FFFFFF; color: #1F2937; border: 1px solid #D1D5DB; }
 .pd-btn.pd-btn-ghost:hover { background: #F9FAFB; }
+
+/* "An Employee ID has at least 4 digits" - under a too-short ID */
+.pd-field-hint { margin: 6px 0 0; font-size: 13px; color: #B42318; }

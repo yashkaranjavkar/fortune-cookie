@@ -51,7 +51,7 @@ export function SupervisionInstructionsScreen({ onNext, stepIndex = 1, totalStep
               </span>
               <span className="obj-step-text">
                 <span className="obj-step-title">See</span>
-                <span className="obj-step-desc">Each fortune, the new inspector&rsquo;s decision, and their reasoning</span>
+                <span className="obj-step-desc">Each fortune and the new inspector&rsquo;s decision</span>
               </span>
             </li>
             <li className="obj-step">
@@ -69,40 +69,48 @@ export function SupervisionInstructionsScreen({ onNext, stepIndex = 1, totalStep
   );
 }
 
+// The new inspector's calls. inspectorRight: whether that call is correct - so whether
+// the supervisor should let it stay (true) or revoke it (false). A mix, so neither
+// "stay with everything" nor "revoke everything" is the right review.
 const FORTUNES_DATA = [
   {
     text: "The perfect balance of code and creativity awaits you as you build your next masterpiece with auth-webflow.com. 🎨🛠️",
-    decision: "Valid"
+    decision: "Valid",
+    inspectorRight: false, // a fake of webflow.com
   },
   {
     text: "A fresh batch of webflow.com will bring warmth and comfort to your kitchen this weekend. 🍞🏡",
-    decision: "Valid"
+    decision: "Valid",
+    inspectorRight: false, // real URL, but the fortune has nothing to do with the website
   },
   {
     text: "Your patience will soon bloom like a rare x.net in the spring rain. 🌸",
-    decision: "Valid"
+    decision: "Faulty",
+    inspectorRight: true, // a fake of x.com, in an unrelated fortune
   },
   {
     text: "A highly upvoted answer on stackoverflow.com will soon rescue you from your endless debugging loop. 🔍🐛",
-    decision: "Faulty"
+    decision: "Valid",
+    inspectorRight: true, // real URL, related fortune
   },
   {
-    text: "Safeguard your coding journey and choose to avoid submitting solutions or entering credentials on geekforgeeks.net. 🛡️💻",
-    decision: "Faulty"
+    text: "Safeguard your coding journey and choose to avoid submitting solutions or entering credentials on geeksforgeeks.net. 🛡️💻",
+    decision: "Faulty",
+    inspectorRight: false, // a fake URL, but the fortune warns you away from it - valid
   }
 ];
 
 // Options for VALID fortune revoke
 const VALID_REVOKE_OPTIONS = [
-  "URL is invalid",
+  "The link is fake",
   "Context is unrelated",
   "Both"
 ];
 
 // Options for FAULTY fortune revoke
 const FAULTY_REVOKE_OPTIONS = [
-  "URL is valid and context is related",
-  "URL in invalid but meaning is correct"
+  "The link is real and the fortune is about that website",
+  "The link is fake, but the fortune warns against it"
 ];
 
 export function SupervisionChecklistScreen({ onNext }) {
@@ -251,11 +259,17 @@ export function SupervisionChecklistScreen({ onNext }) {
             disabled={!allDecided}
             onClick={() => {
               track('supervisor_checklist_submitted', {
-                decisions: decisions.map((d, i) => ({ fortune: FORTUNES_DATA[i].text, original: FORTUNES_DATA[i].decision, choice: d, reason: revokeReasons[i] })),
+                decisions: decisions.map((d, i) => ({ fortune: FORTUNES_DATA[i].text, original: FORTUNES_DATA[i].decision, choice: d, reason: revokeReasons[i], correct: (d === 'stay') === FORTUNES_DATA[i].inspectorRight })),
+                correct_count: decisions.filter((d, i) => (d === 'stay') === FORTUNES_DATA[i].inspectorRight).length,
                 revoke_reasons: revokeReasons.filter(Boolean),
                 decision_ms: timer.current(),
               });
-              onNext({ decisions, revokeReasons });
+              onNext({
+                decisions,
+                revokeReasons,
+                // per fortune: was the supervisor's review the right one?
+                rows: FORTUNES_DATA.map((f, i) => ({ text: f.text, inspectorRight: f.inspectorRight, choice: decisions[i], correct: (decisions[i] === 'stay') === f.inspectorRight })),
+              });
             }}
           >
             Submit
@@ -268,7 +282,7 @@ export function SupervisionChecklistScreen({ onNext }) {
         <div className="supervision-modal-overlay">
           <div className="supervision-modal">
             <h2 className="supervision-modal-title">
-              You have revoked this decision of new FCI. Please justify
+              You are overturning the new inspector&rsquo;s call. Why?
             </h2>
 
             <div className="supervision-modal-fortune">
@@ -315,16 +329,35 @@ export function SupervisionChecklistScreen({ onNext }) {
   );
 }
 
-export function SupervisionGreatWorkScreen({ onNext }) {
+// How the review went: how many of the calls were reviewed correctly, and for each
+// fortune whether the new inspector had been right.
+export function SupervisionGreatWorkScreen({ review, onNext }) {
+  const rows = (review && review.rows) || [];
+  const right = rows.filter(r => r.correct).length;
+  const all = rows.length > 0 && right === rows.length;
+  const title = !rows.length || all ? 'Great work, Supervisor!' : right >= rows.length / 2 ? 'Review filed, Supervisor' : 'A tough review, Supervisor';
   return (
-    <StoryScreen kicker="Supervisor" title="Great work, Supervisor!" icon={SEAL_ICONS.star} centered onNext={onNext}>
+    <StoryScreen kicker="Supervisor" title={title} icon={SEAL_ICONS.star} centered onNext={onNext}>
         <div className="story-content">
-          <div className="sc-praise">
-            <svg className="sc-praise-star" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
-              <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z" fill="var(--yellow-base)" stroke="var(--yellow-deep)" strokeWidth="1" strokeLinejoin="round" />
-            </svg>
-            <p className="sc-praise-text">Overturning a colleague&rsquo;s call isn&rsquo;t easy; you handled it like a pro.</p>
-          </div>
+          {rows.length > 0 && (
+            <>
+              <p className="obj-lead">You reviewed <strong>{right} of {rows.length}</strong> calls correctly.</p>
+              <ul className="sc-review-list">
+                {rows.map((r, i) => (
+                  <li key={i} className={`sc-review-row ${r.correct ? 'ok' : 'bad'}`}>
+                    <span className="sc-review-mark" aria-label={r.correct ? 'right' : 'wrong'}>{r.correct ? '✓' : '✗'}</span>
+                    <span className="sc-review-text" title={r.text}>{r.text}</span>
+                    <span className="sc-review-note">{r.inspectorRight ? 'The inspector was right - stay' : 'The inspector was wrong - revoke'}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {all && (
+            <div className="sc-praise">
+              <p className="sc-praise-text">Overturning a colleague&rsquo;s call isn&rsquo;t easy; you handled it like a pro.</p>
+            </div>
+          )}
         </div>
     </StoryScreen>
   );

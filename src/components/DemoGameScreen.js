@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import SortTray from './SortTray';
 import usePointerDrag from '../utils/usePointerDrag';
+import usePageVisible from '../utils/usePageVisible';
 import { playSound } from '../sounds';
 import { track } from '../analytics';
 import { useMascotTrigger } from '../config/mascotTriggers';
@@ -15,16 +16,20 @@ const DEMO_SECONDS = 10;
 const MAX_ATTEMPTS = 3;
 
 // Practice fortunes - a mix of good and faulty links. One is picked at random each round.
-const DEMO_FORTUNES = [
-  "You are soon going to recieve your Mac mini delivery on https://aribba.corn.tcs-support",
-  "Your favourite artist has uploaded a new album on https://www.youtube.com/ 🎵",
-  "A pleasant surprise awaits you when you track your parcel on https://www.amazon.com/orders",
-  "Great news! Claim your free voucher at http://amazon.com.gift-rewards.co before it expires",
-  "Consistency in practising algorithms on https://www.geeksforgeeks.org will lead to your dream job",
-  "Your next holiday is one click away on https://www.makemytrip.com/holidays",
-  "Your salary slip is ready to view at https://hr-portal.tcs.payslip-login.net",
-  "Stay ahead of the news with today's headlines on https://www.bbc.com/news"
+// tray: where it belongs; why: the one-line reason shown once it's sorted, so a practice
+// sort is never just "Sorted!" whichever tray it went into.
+const DEMO_FORTUNE_DATA = [
+  { text: "You are soon going to recieve your Mac mini delivery on https://aribba.corn.tcs-support", tray: 'faulty', why: 'A fake address - ".corn" where ".com" should be.' },
+  { text: "Your favourite artist has uploaded a new album on https://www.youtube.com/ 🎵", tray: 'approved', why: 'The real YouTube - and albums are exactly what YouTube is for.' },
+  { text: "A pleasant surprise awaits you when you track your parcel on https://www.amazon.com/orders", tray: 'approved', why: 'The real Amazon - and that is where you track parcels.' },
+  { text: "Great news! Claim your free voucher at http://amazon.com.gift-rewards.co before it expires", tray: 'faulty', why: 'The site is really gift-rewards.co - "amazon.com" is just put in front of it.' },
+  { text: "Consistency in practising algorithms on https://www.geeksforgeeks.org will lead to your dream job", tray: 'approved', why: 'The real GeeksforGeeks - and practising algorithms is what it is for.' },
+  { text: "Your next holiday is one click away on https://www.makemytrip.com/holidays", tray: 'approved', why: 'The real MakeMyTrip - and it books holidays.' },
+  { text: "Your salary slip is ready to view at https://hr-portal.tcs.payslip-login.net", tray: 'faulty', why: 'The site is really payslip-login.net - not TCS.' },
+  { text: "Stay ahead of the news with today's headlines on https://www.bbc.com/news", tray: 'approved', why: 'The real BBC - and news is what it publishes.' },
 ];
+const DEMO_FORTUNES = DEMO_FORTUNE_DATA.map(f => f.text);
+const demoTruth = (text) => DEMO_FORTUNE_DATA.find(f => f.text === text);
 
 function pickFortune(previous) {
   let next;
@@ -73,28 +78,66 @@ export default function DemoGameScreen({ onComplete }) {
     if (phase === 'idle') clearTimeout(hoverTimeout.current);
   };
 
-  // Countdown while the strip is waiting to be sorted
+  // A tap (or click) lifts the dome straight away - touch screens have no hover
+  const handleTap = () => {
+    if (phase !== 'idle') return;
+    clearTimeout(hoverTimeout.current);
+    setFortuneText(prev => pickFortune(prev));
+    setTimer(DEMO_SECONDS);
+    setPhase('revealed');
+    revealedAt.current = performance.now();
+    playSound('dome-lift');
+    fireMascot('domeRevealed');
+  };
+
+  // Countdown while the strip is waiting to be sorted - paused while the game's tab
+  // isn't on screen
+  const pageVisible = usePageVisible();
   useEffect(() => {
-    if (phase !== 'revealed') return undefined;
+    if (phase !== 'revealed' || !pageVisible) return undefined;
     intervalRef.current = setInterval(() => {
       setTimer(prev => {
-        if (prev <= 1) {
-          clearInterval(intervalRef.current);
-          drag.cancel(); // time's up - the strip is gone, so let go of it
-          setPhase('wasted');
-          playSound('time-up');
-          playSound('cookie-break');
-          fireMascot('fortuneWasted');
-          return 0;
-        }
-        if (prev - 1 <= 3) playSound('timer-tick');
-        return prev - 1;
+        if (prev - 1 <= 3 && prev - 1 > 0) playSound('timer-tick');
+        return Math.max(0, prev - 1);
       });
     }, 1000);
     return () => clearInterval(intervalRef.current);
-  }, [phase]);
+  }, [phase, pageVisible]);
+  // Time's up - handled here, not inside the state update above (which must not set the
+  // mascot's state)
+  useEffect(() => {
+    if (timer !== 0 || phase !== 'revealed') return;
+    clearInterval(intervalRef.current);
+    drag.cancel(); // the strip is gone, so let go of it
+    setPhase('wasted');
+    playSound('time-up');
+    playSound('cookie-break');
+    fireMascot('fortuneWasted');
+  }, [timer]); // eslint-disable-line
 
   useEffect(() => () => clearTimeout(hoverTimeout.current), []);
+
+  // Keyboard: Enter or Space lifts the dome; left arrow = Faulty tray, right = Approved
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.repeat) return;
+      if (phase === 'revealed') {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); drag.cancel(); handleDrop('faulty'); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); drag.cancel(); handleDrop('approved'); }
+      } else if (phase === 'idle' && (e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('button, a, input'))) {
+        e.preventDefault();
+        clearTimeout(hoverTimeout.current);
+        setFortuneText(prev => pickFortune(prev));
+        setTimer(DEMO_SECONDS);
+        setPhase('revealed');
+        revealedAt.current = performance.now();
+        playSound('dome-lift');
+        fireMascot('domeRevealed');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   const handleDrop = (tray) => {
     if (phase !== 'revealed') return;
@@ -129,18 +172,19 @@ export default function DemoGameScreen({ onComplete }) {
   return (
     <div className="demo-fullscreen">
       <div className="demo-title">Demonstration</div>
-      <div className="demo-attempts">Attempt {attempts} of {MAX_ATTEMPTS}</div>
+      <div className="demo-attempts">Practice round {attempts} of {MAX_ATTEMPTS}</div>
 
       <div
         className="demo-stage"
         data-drop-center="box"
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
+        onClick={handleTap}
       >
         {phase === 'idle' && (
           <>
             <img src={domeClosed} alt="Closed Dome" className="dome-img" />
-            <div className="demo-hover-text">Hover over the food dome</div>
+            <div className="demo-hover-text">Hover over or tap the food dome (or press Enter)</div>
           </>
         )}
 
@@ -188,6 +232,18 @@ export default function DemoGameScreen({ onComplete }) {
               {placedIn === type && strip}
             </SortTray>
           ))}
+        </div>
+      )}
+
+      {/* Right or wrong tray, and why - the practice teaches the call, not just the drag */}
+      {phase === 'placed' && demoTruth(fortuneText) && (
+        <div className={`demo-verdict ${placedIn === demoTruth(fortuneText).tray ? 'ok' : 'bad'}`} role="status">
+          <strong>
+            {placedIn === demoTruth(fortuneText).tray
+              ? 'Right tray!'
+              : `This one belongs in the ${demoTruth(fortuneText).tray === 'faulty' ? 'Faulty' : 'Approved'} tray.`}
+          </strong>
+          {' '}{demoTruth(fortuneText).why}
         </div>
       )}
 

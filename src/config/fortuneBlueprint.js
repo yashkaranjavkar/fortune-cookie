@@ -43,7 +43,12 @@ export const URL_ATTACKS = {
 // compared directly - only the fortunes differ. Every player gets the same mix.
 //
 //   types:  the fortune types this part uses, matching what its level teaches
-//   test:   the tray tests - trays x 2 bunches x fortunesPerBunch fortunes
+//   test:   the tray tests - trays x 2 bunches x fortunesPerBunch fortunes.
+//           asks: what each bunch asks the player to pick, in the order the bunches are
+//           opened (tray 1's first, tray 1's second, tray 2's first, ...): 'faulty' -
+//           pick the faulty fortune(s) - or 'valid' - pick the valid one(s). The pre-test
+//           and post-test ask the same, so the two stay comparable. A bunch always has
+//           both valid and faulty fortunes, so there's something to pick either way.
 //   mix:    how many fortunes of each type ONE test holds (they must add up to the
 //           test's size). Only one type in five is valid for two reasons at once, so a
 //           perfectly even split of text type, URL type AND valid / faulty doesn't
@@ -55,17 +60,20 @@ export const PART_BLUEPRINTS = {
   //   valid 6 : faulty 10    legitimate 9 : suspicious 7    related 10 : unrelated 6
   part1: {
     types: ['legit_related', 'sus_related', 'legit_unrelated', 'sus_unrelated'],
-    test: { trays: 2, fortunesPerBunch: 4 },
+    test: { trays: 2, fortunesPerBunch: 4, asks: ['faulty', 'faulty', 'valid', 'faulty'] },
     mix: { legit_related: 6, sus_related: 4, legit_unrelated: 3, sus_unrelated: 3 },
-    level: { domes: 5 }, // Level 2's board
+    // Level 2's board: 2 valid, 3 faulty (level.mix - how many domes of each type; left
+    // out, the types simply take turns, which made 4 of the 5 faulty)
+    level: { domes: 5, mix: { legit_related: 2, sus_related: 1, legit_unrelated: 1, sus_unrelated: 1 } },
   },
   // Part 2 - the Level 3 rules: all five, adding the warnings.
   //   valid 8 : faulty 8    legitimate 7 : suspicious 9    related 7 : unrelated 5 : warning 4
   part2: {
     types: ['legit_related', 'sus_warned', 'sus_related', 'legit_unrelated', 'sus_unrelated'],
-    test: { trays: 2, fortunesPerBunch: 4 },
+    test: { trays: 2, fortunesPerBunch: 4, asks: ['faulty', 'faulty', 'valid', 'faulty'] },
     mix: { legit_related: 4, sus_warned: 4, sus_related: 3, legit_unrelated: 3, sus_unrelated: 2 },
-    level: { domes: 6 }, // Level 3's board
+    // Level 3's board: 3 valid, 3 faulty
+    level: { domes: 6, mix: { legit_related: 2, sus_warned: 1, sus_related: 1, legit_unrelated: 1, sus_unrelated: 1 } },
   },
 };
 

@@ -24,12 +24,16 @@ export function walkStep(key, fromKey, toKey, subtitle) {
   };
 }
 
-export function roomIntroStep(key, stopKey, subtitle) {
+// opts.blurb replaces the room's usual one-liner (e.g. to announce this batch's order);
+// opts.duration gives the card longer on screen when there's more to read.
+export function roomIntroStep(key, stopKey, subtitle, opts = {}) {
   return {
     key,
     passThrough: true,
     revealsNext: true, // the next step loads underneath; the card opens up into it
     cursor: 'hidden', // the card plays on its own - nothing to click
-    render: (ctx, nav) => <RoomIntroScreen stopKey={stopKey} subtitle={subtitle} onDone={nav.next} />,
+    render: (ctx, nav) => (
+      <RoomIntroScreen stopKey={stopKey} subtitle={subtitle} blurb={opts.blurb} duration={opts.duration} onDone={nav.next} />
+    ),
   };
 }

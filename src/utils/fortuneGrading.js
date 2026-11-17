@@ -1,12 +1,46 @@
+import { urlParts } from './urlParts';
+
 // Compares what the player marked on a fortune against its real invalid part (if any),
 // used by the torch-inspection step to both reveal correct/wrong/missed spans and to
 // grade the marking - feeding the "Payment as per inspection" table's amounts.
 
-export const REWARD_AMOUNT = { correct: 1000, partial: 0, wrong: -800 };
+// cleared: a valid fortune the player had sorted into Faulty, then called "nothing wrong"
+// with at the Marking Bench. Catching your own sorting slip earns nothing - otherwise a
+// wrong Faulty sort (−₹500) plus a free +₹1000 here would pay MORE than sorting it into
+// Approved, making Faulty the safe answer to every doubt.
+export const REWARD_AMOUNT = { correct: 1000, partial: 0, cleared: 0, wrong: -800 };
 
-function findRange(fullText, needle) {
+// What exactly is faulty in a faulty fortune's link - the part the player should mark.
+//   - a fake link (urlType 'suspicious', with the real website in fortune.domain): only
+//     the parts of the address that aren't the real website's - "ecmnomictimes" in
+//     ecmnomictimes.com, ".net" in x.net, "linked.in" in linked.in.com, "random" in
+//     tcs.random.com. Marking those is the skill; ".com" on a fake is not what's wrong.
+//   - a real link in a fortune that has nothing to do with it: the whole link.
+// Falls back to fortune.invalidPart (the whole link) when the parts can't be compared.
+// Returns { start, end } within fullText, or null.
+const normPart = (t) => t.replace(/^\./, '').toLowerCase();
+export function invalidRangeOf(fullText, fortune) {
+  const { invalidPart, urlType, domain, url } = fortune;
+  const whole = findRange(fullText, invalidPart);
+  if (urlType !== 'suspicious' || !domain || !url) return whole;
+  const at = fullText.indexOf(url);
+  if (at === -1) return whole;
+  const real = new Set(urlParts(domain).map(p => normPart(p.text)));
+  const bad = urlParts(url).filter(p =>
+    !/^[a-z][a-z0-9+.-]*:\/\/$/i.test(p.text) // the protocol
+    && !p.text.startsWith('/')                 // the path
+    && normPart(p.text) !== 'www'
+    && !real.has(normPart(p.text)));
+  if (!bad.length) return whole;
+  return { start: at + bad[0].start, end: at + bad[bad.length - 1].end };
+}
+
+// at: where the needle is known to start (the player's mark is kept by position, so a
+// word that appears twice is found where it was marked); otherwise its first occurrence
+function findRange(fullText, needle, at) {
   if (!needle) return null;
-  const start = fullText.indexOf(needle);
+  const known = typeof at === 'number' && fullText.substr(at, needle.length) === needle;
+  const start = known ? at : fullText.indexOf(needle);
   if (start === -1) return null;
   return { start, end: start + needle.length };
 }
@@ -21,9 +55,10 @@ function findRange(fullText, needle) {
 // share this screen, so `undefined` (rather than `false`) means "unknown" and gets
 // the old, simpler treatment: whatever was marked just reads back as "correct",
 // with no wrong/missed comparison, instead of being misgraded as a false alarm.
-export function diffFortuneMarking(fullText, { isPhishy, invalidPart }, markedText) {
+export function diffFortuneMarking(fullText, fortune, markedText) {
+  const { isPhishy, markedStart } = fortune;
   if (isPhishy === undefined) {
-    const markedRange = findRange(fullText, markedText);
+    const markedRange = findRange(fullText, markedText, markedStart);
     if (!markedRange) return [{ text: fullText, kind: 'plain' }];
     const segments = [];
     if (markedRange.start > 0) segments.push({ text: fullText.slice(0, markedRange.start), kind: 'plain' });
@@ -32,8 +67,13 @@ export function diffFortuneMarking(fullText, { isPhishy, invalidPart }, markedTe
     return segments;
   }
 
-  const invalidRange = isPhishy ? findRange(fullText, invalidPart) : null;
-  const markedRange = findRange(fullText, markedText);
+  const invalidRange = isPhishy ? invalidRangeOf(fullText, fortune) : null;
+  const markedRange = findRange(fullText, markedText, markedStart);
+  // A mark that takes in the whole faulty part is right even if it also takes in some
+  // of the link's genuine parts (e.g. the whole of "ecmnomictimes.com") - those extras
+  // read back as plain, not as a wrong mark
+  const covers = !!invalidRange && !!markedRange
+    && markedRange.start <= invalidRange.start && markedRange.end >= invalidRange.end;
 
   const breaks = Array.from(new Set([
     0,
@@ -51,33 +91,34 @@ export function diffFortuneMarking(fullText, { isPhishy, invalidPart }, markedTe
     const inMarked = !!markedRange && start >= markedRange.start && end <= markedRange.end;
     let kind = 'plain';
     if (inInvalid && inMarked) kind = 'correct';
-    else if (inMarked) kind = 'wrong';
+    else if (inMarked) kind = covers ? 'plain' : 'wrong';
     else if (inInvalid) kind = 'missed';
     segments.push({ text: fullText.slice(start, end), kind });
   }
   return segments;
 }
 
-// Grades one marked fortune into 'correct' | 'partial' | 'wrong', matching the
+// Grades one marked fortune into 'correct' | 'partial' | 'cleared' | 'wrong', matching the
 // "Payment as per inspection" table (PaymentInspectionScreen). Levels without
 // ground-truth data (isPhishy undefined) always grade 'correct', matching the old
 // unconditional "Correct identification" behaviour.
 export function gradeFortuneMarking(fullText, fortune, markedText) {
   if (fortune.isPhishy === undefined) return 'correct';
   if (!fortune.isPhishy) {
-    // Nothing was actually wrong with this fortune - correct only if nothing was
-    // marked; marking any part of a legitimate URL is a false alarm.
-    return markedText ? 'wrong' : 'correct';
+    // Nothing was actually wrong with this fortune (it shouldn't be in the Faulty tray
+    // at all): leaving it unmarked just catches the slip ('cleared', ₹0); marking any
+    // part of a legitimate URL is a false alarm.
+    return markedText ? 'wrong' : 'cleared';
   }
   if (!markedText) return 'wrong'; // missed the invalid part entirely
 
-  const segments = diffFortuneMarking(fullText, fortune, markedText);
-  const hasCorrect = segments.some(s => s.kind === 'correct');
-  const hasWrong = segments.some(s => s.kind === 'wrong');
-  const hasMissed = segments.some(s => s.kind === 'missed');
-
-  if (hasCorrect && !hasWrong && !hasMissed) return 'correct';
-  if (hasCorrect) return 'partial';
+  // correct: the mark takes in all of the faulty part (more of the link is fine);
+  // partial: it takes in some of it; wrong: none of it
+  const invalidRange = invalidRangeOf(fullText, fortune);
+  const markedRange = findRange(fullText, markedText, fortune.markedStart);
+  if (!invalidRange || !markedRange) return 'wrong';
+  if (markedRange.start <= invalidRange.start && markedRange.end >= invalidRange.end) return 'correct';
+  if (markedRange.start < invalidRange.end && markedRange.end > invalidRange.start) return 'partial';
   return 'wrong';
 }
 
@@ -97,7 +138,10 @@ export function gradeApprovedSort(fortune) {
 // a bigger miss (-₹800) than a legitimate one turned away into Faulty (-₹500),
 // matching the reference "Payment for sorting" table. Levels without ground-truth
 // data (isPhishy undefined) always grade 'correct'.
-export const SORT_REWARD_AMOUNT = { correct: 1000, faultyAsValid: -800, validAsFaulty: -500 };
+// spoilt: a fortune whose 10-second timer ran out before it was sorted - the same
+// −₹800 the Timer Ends training screen teaches ("Spoilt − ₹800 per unsorted cookie"),
+// so waiting a fortune out is never safer than making a call.
+export const SORT_REWARD_AMOUNT = { correct: 1000, faultyAsValid: -800, validAsFaulty: -500, spoilt: -800 };
 
 export function gradeSort(fortune, trayType) {
   if (fortune.isPhishy === undefined) return 'correct';

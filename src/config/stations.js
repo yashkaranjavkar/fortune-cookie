@@ -11,7 +11,7 @@ export const STOPS = {
   reception: { icon: '💼', label: 'Reception', blurb: 'Where every new inspector checks in.' },
   trainingFloor: { icon: '🧺', label: 'Training Floor', blurb: 'Practice trays - get a feel for the fortunes before the real batches.' },
   briefing: { icon: '📋', label: 'Briefing Room', blurb: 'Learn the rules for this batch before you touch a single cookie.' },
-  line1: { icon: '🍪', label: 'Production Line 1', blurb: 'Four domes. Sort each fortune before its timer runs out.' },
+  line1: { icon: '🍪', label: 'Production Line 1', blurb: 'Sort each fortune before its timer runs out.' },
   line2: { icon: '🍪', label: 'Production Line 2', blurb: 'Five domes, and now the context matters too.' },
   line3: { icon: '🍪', label: 'Production Line 3', blurb: 'Six domes - the trickiest fortunes in the factory.' },
   marking: { icon: '🖊️', label: 'Marking Bench', blurb: 'Highlight exactly what makes each faulty fortune faulty.' },
@@ -58,12 +58,12 @@ export const SECTION_STOPS = {
     roomIntroIn: true,
   },
   level2: {
-    start: 'briefing', end: 'results', title: 'Level 2',
+    start: 'briefing', end: 'results', title: 'Farewell Party',
     walkIn: true,
     roomIntroIn: true,
   },
   level3: {
-    start: 'briefing', end: 'results', title: 'Level 3',
+    start: 'briefing', end: 'results', title: 'Farewell Party',
     walkIn: true,
     roomIntroIn: true,
   },

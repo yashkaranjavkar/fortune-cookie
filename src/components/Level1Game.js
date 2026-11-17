@@ -26,8 +26,7 @@ const RULE_SLIDES = [
     title: 'Identifying Faulty Fortune',
     content: (
       <>
-        <p className="l1-rules-text">1. If the URL mentioned in the fortune is correct then the fortune is valid.</p>
-        <p className="l1-rules-text">2. And if the URL is invalid then the fortune is faulty.</p>
+        <p className="l1-rules-text">Every fortune has a link. <strong>Real link: valid. Fake link: faulty.</strong></p>
 
         <div className="l1-rules-box valid">
           <span className="l1-rules-box-label valid">Valid</span>
@@ -46,7 +45,7 @@ const RULE_SLIDES = [
     )
   },
   {
-    title: 'Identifying invalid URL',
+    title: 'Spotting a fake link',
     content: <InvalidURLExplainer stage={2} />
   }
 ];

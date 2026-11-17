@@ -106,7 +106,7 @@ export default function InvalidURLExplainer({ stage = 2 }) {
               <PageIcon />
               https://<span className="ue-ip-mark">102.345.524.23</span>-login.com
             </span>
-            <span className="ue-ip-note">URLs with IP addresses are invalid</span>
+            <span className="ue-ip-note">Links with a raw IP address are fake</span>
           </div>
         </div>
       </div>

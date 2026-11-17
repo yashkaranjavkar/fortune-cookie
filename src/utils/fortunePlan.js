@@ -191,7 +191,14 @@ function dealOnce(blueprint, pool, random, isFamiliar) {
   // (so which types get the extra dome is random), then shuffled
   const { types } = blueprint;
   const start = Math.floor(random() * types.length);
-  const levelTypes = shuffle(Array.from({ length: blueprint.level.domes }, (_, i) => types[(start + i) % types.length]), random);
+  // ...unless the blueprint says how many domes each type gets (level.mix)
+  const levelMix = blueprint.level.mix;
+  const levelTypes = shuffle(
+    levelMix
+      ? Object.keys(levelMix).flatMap(type => Array.from({ length: levelMix[type] }, () => type)).slice(0, blueprint.level.domes)
+      : Array.from({ length: blueprint.level.domes }, (_, i) => types[(start + i) % types.length]),
+    random
+  );
   const level = [];
   levelTypes.forEach((type, i) => {
     const f = draw(type, level, null, `level dome ${i + 1}`);
@@ -310,26 +317,56 @@ export function planSummary(plan) {
   };
 }
 
+// What a tray test's bunch number `slot` (in opening order) asks the player to pick:
+// 'faulty' or 'valid' (PART_BLUEPRINTS[part].test.asks; 'faulty' when not set)
+export function bunchAsk(plan, slot) {
+  const blueprint = plan && PART_BLUEPRINTS[plan.part];
+  const asks = (blueprint && blueprint.test.asks) || [];
+  return asks[slot] === 'valid' ? 'valid' : 'faulty';
+}
+
 // One bunch of a tray test, graded: a fortune is answered correctly when the player
-// picks it as faulty exactly when it is faulty
-export function gradeBunch(fortunes, selectedIndexes) {
+// picks it exactly when it is what the bunch asked for - faulty, or (ask 'valid') valid
+export function gradeBunch(fortunes, selectedIndexes, ask = 'faulty') {
   return fortunes.map((f, i) => {
     const selected = selectedIndexes.includes(i);
     const kind = FORTUNE_TYPES[f.type] || {};
+    const wanted = ask === 'valid' ? !f.isPhishy : f.isPhishy;
     return {
       id: f.id, type: f.type, attack: f.attack, domain: f.domain || null,
       text_type: kind.textType || null, url_type: kind.urlType || null,
       familiarity: f.familiar ? 'familiar' : 'unfamiliar',
-      faulty: f.isPhishy, selected, correct: selected === f.isPhishy,
+      ask, faulty: f.isPhishy, selected, correct: selected === wanted,
     };
   });
 }
 
-// Keeps a finished test's graded answers on the plan, and works out its score
+// The test's chance-proof score: the average of
+//   - how many of the fortunes it ASKED for (faulty, or valid in a "pick the valid" bunch)
+//     the player picked, and
+//   - how many of the others they rightly left unpicked.
+// Picking everything, nothing or at random all land on 50% whatever the test's mix, so
+// a score above that means the player actually told the fortunes apart. (Plain
+// accuracy doesn't: ticking every fortune without reading scored ~56% in Part 1, since
+// most of a test is faulty fortunes and most bunches ask for the faulty ones.)
+export function balancedAccuracy(rows) {
+  const asked = rows.filter(r => (r.ask === 'valid' ? !r.faulty : r.faulty));
+  const others = rows.filter(r => !(r.ask === 'valid' ? !r.faulty : r.faulty));
+  const rate = (list) => (list.length ? list.filter(r => r.correct).length / list.length : null);
+  const parts = [rate(asked), rate(others)].filter(x => x !== null);
+  return parts.length ? parts.reduce((a, b) => a + b, 0) / parts.length : 0;
+}
+
+// Keeps a finished test's graded answers on the plan, and works out its score:
+// accuracy (share of fortunes answered right) and balancedAccuracy (above - the one that
+// unlocks the next part)
 export function recordTestResult(plan, testKey, rows) {
   if (!plan) return null;
   const correct = rows.filter(r => r.correct).length;
-  const result = { answered: rows.length, correct, accuracy: rows.length ? correct / rows.length : 0, rows };
+  const result = {
+    answered: rows.length, correct, accuracy: rows.length ? correct / rows.length : 0,
+    balancedAccuracy: balancedAccuracy(rows), rows,
+  };
   plan.results[testKey] = result;
   return result;
 }

@@ -232,7 +232,7 @@ export default function OpeningScreen({ onStart }) {
               </span>
             ))}
           </span>
-          <span className="op-logo-tag" aria-hidden="true">Spot the sus fortunes</span>
+          <span className="op-logo-tag" aria-hidden="true">Spot the faulty fortunes</span>
         </h1>
         <button className="next-btn op-start" onClick={onStart} data-sound="progress-munch">
           Start

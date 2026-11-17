@@ -28,7 +28,7 @@ const TrayPreview = ({ broken = false, distance = 1 }) => (
   </div>
 );
 
-export default function TraySelectionScreen({ trayNumber, totalTrays = 3, brokenBunches, cookiesPerBunch = 4, onSelectBunch }) {
+export default function TraySelectionScreen({ title = 'Training Zone', trayNumber, totalTrays = 3, brokenBunches, cookiesPerBunch = 4, onSelectBunch }) {
   const completedTrays = trayNumber;                      // Trays to the left
   const upcomingTrays = totalTrays - trayNumber - 1;      // Trays to the right
 
@@ -37,7 +37,7 @@ export default function TraySelectionScreen({ trayNumber, totalTrays = 3, broken
 
   return (
     <div className="tray-selection-screen carousel-mode training-zone">
-      <div className="tz-title">Training Zone</div>
+      <div className="tz-title">{title}</div>
 
       <div className="tray-carousel">
         {/* LEFT: Completed trays */}

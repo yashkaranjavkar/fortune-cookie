@@ -7,15 +7,11 @@ import { PaymentScreen } from '../../components/LevelOneInstructions';
 import {
   TorchInspectScreen,
   StartMarkingScreen,
-  ResultsScreen
+  BatchResultsScreen
 } from '../../components/Level2Instructions';
 import {
-  EventThreeScreen,
-  FortuneElementsThreeScreen,
-  ValidFaultyThreeScreen,
-  ContextMatchesInvalidScreen,
-  InvalidURLThreeSequence,
-  BalloonsThreeScreen
+  ValidVsFaultyThreeScreen,
+  InvalidURLThreeSequence
 } from '../../components/Level3GameInstructions';
 import { walkStep, roomIntroStep } from './transitionSteps';
 
@@ -23,35 +19,44 @@ import { walkStep, roomIntroStep } from './transitionSteps';
 // Reorder, insert, or remove entries here to change the flow - nothing else references
 // a step by position, only by its `key`.
 //
-// Note: unlike Level 1/2, this level hasn't yet been brought up to the same scoring
-// parity (no ThirtySecondsScreen/PaymentInspectionScreen/SortingResultsScreen, and
-// LevelDoneScreen still uses the flat "count x 1000" incentive) - this config only
-// reorganizes the existing flow, it doesn't change what it does.
+// Scored like Level 2: the batch payout (sorting + marking) decides the incentive.
 export const LEVEL3_STEPS = [
-  { key: 'eventThree', render: (ctx, nav) => <EventThreeScreen onNext={nav.next} stepIndex={0} totalSteps={5} /> },
-  { key: 'fortuneElementsThree', render: (ctx, nav) => <FortuneElementsThreeScreen onBack={nav.back} onNext={nav.next} stepIndex={1} totalSteps={5} /> },
-  { key: 'validFaultyThree', render: (ctx, nav) => <ValidFaultyThreeScreen onBack={nav.back} onNext={nav.next} stepIndex={2} totalSteps={5} /> },
-  { key: 'invalidUrlSeqThree', render: (ctx, nav) => <InvalidURLThreeSequence onBack={nav.back} onNext={nav.next} stepIndex={3} totalSteps={5} /> },
-  { key: 'contextMatchesInvalid', render: (ctx, nav) => <ContextMatchesInvalidScreen onBack={nav.back} onNext={nav.next} stepIndex={4} totalSteps={5} /> },
-  { key: 'balloonsThree', render: (ctx, nav) => <BalloonsThreeScreen onReplay={() => nav.goto('eventThree')} onNext={nav.next} /> },
+  // Three rules screens (was seven), like Part 1: valid vs faulty (with this part's new
+  // warning rule) -> how to spot a fake link -> payment. The order is announced on the
+  // production line's room intro below; the balloons introduce themselves in-game.
+  { key: 'validVsFaulty', render: (ctx, nav) => <ValidVsFaultyThreeScreen onNext={nav.next} stepIndex={0} totalSteps={3} /> },
+  { key: 'invalidUrlSeqThree', render: (ctx, nav) => <InvalidURLThreeSequence onBack={nav.back} onNext={nav.next} stepIndex={1} totalSteps={3} /> },
+  { key: 'payment', render: (ctx, nav) => <PaymentScreen onBack={nav.back} onNext={nav.next} stepIndex={2} totalSteps={3} /> },
 
-  { key: 'payment', render: (ctx, nav) => <PaymentScreen onBack={nav.back} onNext={nav.next} /> },
-
-  walkStep('walkToLine', 'briefing', 'line3', 'Level 3'),
-  roomIntroStep('enterLine', 'line3', 'Level 3'),
+  walkStep('walkToLine', 'briefing', 'line2', 'Farewell Party'),
+  // Part 2 plays on Line 2 (Part 1 is on Line 1); its own line, since Line 2's stock
+  // one-liner talks about five domes
+  roomIntroStep('enterLine', 'line2', 'Farewell Party', {
+    blurb: 'Farewell party order: 600 cookies. Spot the faulty fortunes in these 6 samples.',
+    duration: 4600,
+  }),
 
   {
     key: 'game',
     cursor: 'glove',
     render: (ctx, nav) => (
       <Level3Game
-        onComplete={(items, approved) => { ctx.setFaultyItems(items); ctx.setApprovedItems(approved); nav.next(); }}
+        onComplete={(items, approved) => {
+          ctx.setFaultyItems(items);
+          ctx.setApprovedItems(approved);
+          ctx.setMarkedFortunes([]); // a fresh round - nothing from an earlier (replayed) one
+          ctx.setInspectionScore(0);
+          // Nothing in the Faulty tray: there is nothing to mark or inspect, so the
+          // player goes straight to the Dispatch Desk
+          if (items.length) nav.next();
+          else nav.goto('walkToDispatchEmpty', 'nothing_to_mark');
+        }}
       />
     )
   },
 
-  walkStep('walkToMarking', 'line3', 'marking', 'Level 3'),
-  roomIntroStep('enterMarking', 'marking', 'Level 3'),
+  walkStep('walkToMarking', 'line2', 'marking', 'Farewell Party'),
+  roomIntroStep('enterMarking', 'marking', 'Farewell Party'),
 
   { key: 'startMarking', popupOverNext: true, render: (ctx, nav) => <StartMarkingScreen faultyCount={ctx.faultyItems.length} onNext={nav.next} /> },
   {
@@ -65,16 +70,23 @@ export const LEVEL3_STEPS = [
   // The walk to the Inspection Room below replaces the old "Going for inspection..."
   // loader - uncomment this line to bring it back.
   //{ key: 'loader', render: (ctx, nav) => <LoaderScreen faultyItems={ctx.faultyItems} onComplete={nav.next} /> },
-  walkStep('walkToInspection', 'marking', 'inspection', 'Level 3'),
-  roomIntroStep('enterInspection', 'inspection', 'Level 3'),
+  walkStep('walkToInspection', 'marking', 'inspection', 'Farewell Party'),
+  roomIntroStep('enterInspection', 'inspection', 'Farewell Party'),
 
-  { key: 'torchInspect', cursor: 'glove', render: (ctx, nav) => <TorchInspectScreen markedFortunes={ctx.markedFortunes} onNext={nav.next} /> },
-  walkStep('walkToDispatch', 'inspection', 'results', 'Level 3'),
-  roomIntroStep('enterDispatch', 'results', 'Level 3'),
+  { key: 'torchInspect', cursor: 'glove', render: (ctx, nav) => <TorchInspectScreen markedFortunes={ctx.markedFortunes} onNext={(finalScore) => { ctx.setInspectionScore(finalScore); nav.next(); }} /> },
+  walkStep('walkToDispatch', 'inspection', 'results', 'Farewell Party'),
+  // only reached by the jump above (an empty Faulty tray): straight from the line
+  { ...walkStep('walkToDispatchEmpty', 'line2', 'results', 'Farewell Party'), skip: (ctx) => ctx.faultyItems.length > 0 },
+  roomIntroStep('enterDispatch', 'results', 'Farewell Party'),
   {
     key: 'results',
     render: (ctx, nav) => (
-      <ResultsScreen markedFortunes={ctx.markedFortunes} approvedItems={ctx.approvedItems} onNext={nav.next} />
+      <BatchResultsScreen
+        markedFortunes={ctx.markedFortunes}
+        approvedItems={ctx.approvedItems}
+        total={6} /* fortunes dealt (Level3Game TOTAL): unsorted ones are charged as spoilt */
+        onNext={(finalSortingScore) => { ctx.setSortingScore(finalSortingScore); nav.next(); }}
+      />
     )
   },
 
@@ -84,10 +96,12 @@ export const LEVEL3_STEPS = [
       <LevelDoneScreen
         batchName="Farewell Party batch"
         sorted={ctx.faultyItems.length + ctx.approvedItems.length}
-        total={ctx.faultyItems.length + ctx.approvedItems.length}
-        incentive={(ctx.faultyItems.length + ctx.approvedItems.length) * 1000}
-        onReplay={() => nav.goto('eventThree')}
+        total={6}
+        incentive={ctx.sortingScore + ctx.inspectionScore}
+        maxIncentive={(ctx.faultyItems.length + ctx.approvedItems.length + ctx.faultyItems.length) * 1000}
+        /* no Replay: it dealt the same six fortunes again, so a second go scored on memory */
         onNext={ctx.onComplete}
+        nextLabel="Next"
       />
     )
   },

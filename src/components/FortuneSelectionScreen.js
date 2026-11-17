@@ -4,13 +4,16 @@ import { track } from '../analytics';
 import cookieIntact from '../assets/Drawings/fortune cookie.png';
 import cookieBroken from '../assets/Drawings/fortune break.png';
 
-// One opened bunch of a tray test: the player picks every faulty fortune.
+// One opened bunch of a tray test: the player picks every faulty fortune - or, when the
+// bunch asks for them, every valid one.
 //   fortunes: fortune objects from the part's fortune plan ({ id, type, attack, text, ... })
 //             - plain strings still work
 //   test:     'pretest' | 'posttest', for analytics
+//   ask:      'faulty' | 'valid' - what to pick (PART_BLUEPRINTS[part].test.asks)
 const textOf = (f) => (typeof f === 'string' ? f : f.text);
 
-export default function FortuneSelectionScreen({ trayNumber, bunchNumber, fortunes, test, onSubmit }) {
+export default function FortuneSelectionScreen({ trayNumber, bunchNumber, fortunes, test, ask = 'faulty', onSubmit }) {
+  const askValid = ask === 'valid';
   const [phase, setPhase] = useState('breaking'); // breaking -> cracked -> fortunes
   const [selected, setSelected] = useState([]);
   const shownAt = useRef(null); // when the fortunes appeared, for decision time
@@ -46,12 +49,13 @@ export default function FortuneSelectionScreen({ trayNumber, bunchNumber, fortun
       test: test || null,
       tray: trayNumber,
       bunch: bunchNumber,
+      ask,
       selected: selected.map(i => textOf(fortunes[i])),
       selected_count: selected.length,
       // what was shown, and what was picked, by fortune id / type / URL attack
       shown: fortunes.map(f => (typeof f === 'string' ? { text: f } : { id: f.id, type: f.type, attack: f.attack, domain: f.domain || null, familiar: Boolean(f.familiar), faulty: f.isPhishy })),
       selected_ids: selected.map(i => fortunes[i].id || null),
-      correct_count: fortunes.filter((f, i) => typeof f !== 'string' && selected.includes(i) === f.isPhishy).length,
+      correct_count: fortunes.filter((f, i) => typeof f !== 'string' && selected.includes(i) === (askValid ? !f.isPhishy : f.isPhishy)).length,
       decision_ms: shownAt.current ? Math.round(performance.now() - shownAt.current) : null,
     });
     onSubmit(selected);
@@ -68,8 +72,10 @@ export default function FortuneSelectionScreen({ trayNumber, bunchNumber, fortun
            {trayNumber === 0 ? 'one' : trayNumber === 1 ? 'two' : 'three'}
          </span>
       </div>
+      {/* Both kinds of question look exactly alike - only the key word changes, in the
+          same bold either way - so the "pick the valid ones" bunch isn't singled out */}
       <div className="instruction">
-          Identify which is(are) the Faulty Fortune(s) among the following. There can be multiple correct answers
+          Identify which is(are) the <strong>{askValid ? 'Valid' : 'Faulty'}</strong> Fortune(s) among the following. There can be several, or none
       </div>
     </div>
 
@@ -99,8 +105,10 @@ export default function FortuneSelectionScreen({ trayNumber, bunchNumber, fortun
 
       {/* Button only appears when fortunes are ready */}
       {phase === 'fortunes' && (
-        <button className="next-btn" onClick={handleNext} disabled={selected.length === 0}>
-          Next
+        // Submitting with nothing picked is allowed ("None of these"): a Next that stayed
+        // locked until something was picked told players every bunch has at least one
+        <button className="next-btn" onClick={handleNext}>
+          {selected.length ? 'Next' : `None ${askValid ? 'are valid' : 'are faulty'}`}
         </button>
       )}
     </div>

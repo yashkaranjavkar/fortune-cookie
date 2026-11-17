@@ -10,15 +10,13 @@ import {
   TorchInspectScreen,
   PaymentInspectionScreen,
   StartMarkingScreen,
-  BatchResultsScreen
+  BatchResultsScreen,
+  MARK_LINK,
+  MARK_LINK_SAMPLE
 } from '../../components/Level2Instructions';
 import {
-  EventTwoScreen,
-  FortuneElementsScreen,
-  ContextValidFaultyScreen,
-  InvalidURLSequenceTwo,
-  InvalidUrlMeaningScreen,
-  BalloonsTwoScreen
+  ValidVsFaultyTwoScreen,
+  InvalidURLSequenceTwo
 } from '../../components/Level2GameInstructions';
 import { walkStep, roomIntroStep } from './transitionSteps';
 
@@ -29,38 +27,48 @@ import { walkStep, roomIntroStep } from './transitionSteps';
 // The 30-seconds screen's "Skip" button jumps straight to 'marking', bypassing the
 // payment-rules/start screens in between.
 export const LEVEL2_STEPS = [
-  { key: 'eventTwo', render: (ctx, nav) => <EventTwoScreen onNext={nav.next} stepIndex={0} totalSteps={5} /> },
-  { key: 'fortuneElements', render: (ctx, nav) => <FortuneElementsScreen onBack={nav.back} onNext={nav.next} stepIndex={1} totalSteps={5} /> },
-  { key: 'contextValidFaulty', render: (ctx, nav) => <ContextValidFaultyScreen onBack={nav.back} onNext={nav.next} stepIndex={2} totalSteps={5} /> },
-  { key: 'invalidUrlSeq', render: (ctx, nav) => <InvalidURLSequenceTwo onBack={nav.back} onNext={nav.next} stepIndex={3} totalSteps={5} /> },
-  { key: 'invalidUrlMeaning', render: (ctx, nav) => <InvalidUrlMeaningScreen onBack={nav.back} onNext={nav.next} stepIndex={4} totalSteps={5} /> },
-  { key: 'balloonsTwo', render: (ctx, nav) => <BalloonsTwoScreen onReplay={() => nav.goto('eventTwo')} onNext={nav.next} /> },
+  // Three rules screens (was seven): valid vs faulty -> how to spot a fake link -> payment.
+  // The farewell-party order is announced on the production line's room intro below, and
+  // the balloons introduce themselves in-game, so neither needs a screen of its own.
+  { key: 'validVsFaulty', render: (ctx, nav) => <ValidVsFaultyTwoScreen onNext={nav.next} stepIndex={0} totalSteps={3} /> },
+  { key: 'invalidUrlSeq', render: (ctx, nav) => <InvalidURLSequenceTwo onBack={nav.back} onNext={nav.next} stepIndex={1} totalSteps={3} /> },
+  { key: 'payment', render: (ctx, nav) => <PaymentScreen onBack={nav.back} onNext={nav.next} stepIndex={2} totalSteps={3} /> },
 
-  { key: 'payment', render: (ctx, nav) => <PaymentScreen onBack={nav.back} onNext={nav.next} /> },
-
-  walkStep('walkToLine', 'briefing', 'line2', 'Level 2'),
-  roomIntroStep('enterLine', 'line2', 'Level 2'),
+  walkStep('walkToLine', 'briefing', 'line1', 'Farewell Party'),
+  roomIntroStep('enterLine', 'line1', 'Farewell Party', {
+    blurb: 'Farewell party order: 500 cookies. Spot the faulty fortunes in these 5 samples.',
+    duration: 4600,
+  }),
 
   {
     key: 'game',
     cursor: 'glove',
     render: (ctx, nav) => (
       <Level2Game
-        onComplete={(items, approved) => { ctx.setFaultyItems(items); ctx.setApprovedItems(approved); nav.next(); }}
+        onComplete={(items, approved) => {
+          ctx.setFaultyItems(items);
+          ctx.setApprovedItems(approved);
+          ctx.setMarkedFortunes([]); // a fresh round - nothing from an earlier (replayed) one
+          ctx.setInspectionScore(0);
+          // Nothing in the Faulty tray: there is nothing to mark or inspect, so the
+          // player goes straight to the Dispatch Desk
+          if (items.length) nav.next();
+          else nav.goto('walkToDispatchEmpty', 'nothing_to_mark');
+        }}
       />
     )
   },
 
-  walkStep('walkToMarking', 'line2', 'marking', 'Level 2'),
-  roomIntroStep('enterMarking', 'marking', 'Level 2'),
+  walkStep('walkToMarking', 'line1', 'marking', 'Farewell Party'),
+  roomIntroStep('enterMarking', 'marking', 'Farewell Party'),
 
   {
     key: 'thirtySeconds',
     render: (ctx, nav) => (
       <ThirtySecondsScreen
         faultyCount={ctx.faultyItems.length}
-        instruction="You have to mark whatever makes the fortune faulty - a fake URL, or context that doesn't match a real one - before sending it for inspection."
-        sample={<>You will make your <span className="invalid-url">payments safer</span> with the help of https://www.youtube.com/ 🖊️</>}
+        instruction={MARK_LINK}
+        sample={MARK_LINK_SAMPLE}
         onNext={nav.next}
         onBack={nav.back}
         onSkip={() => { track('marking_intro_skipped', { level: 'level2' }); nav.goto('marking'); }}
@@ -82,8 +90,8 @@ export const LEVEL2_STEPS = [
   // The walk to the Inspection Room below replaces the old "Going for inspection..."
   // loader - uncomment this line to bring it back.
   //{ key: 'loader', render: (ctx, nav) => <LoaderScreen faultyItems={ctx.faultyItems} onComplete={nav.next} /> },
-  walkStep('walkToInspection', 'marking', 'inspection', 'Level 2'),
-  roomIntroStep('enterInspection', 'inspection', 'Level 2'),
+  walkStep('walkToInspection', 'marking', 'inspection', 'Farewell Party'),
+  roomIntroStep('enterInspection', 'inspection', 'Farewell Party'),
 
   {
     key: 'torchInspect',
@@ -95,8 +103,10 @@ export const LEVEL2_STEPS = [
       />
     )
   },
-  walkStep('walkToDispatch', 'inspection', 'results', 'Level 2'),
-  roomIntroStep('enterDispatch', 'results', 'Level 2'),
+  walkStep('walkToDispatch', 'inspection', 'results', 'Farewell Party'),
+  // only reached by the jump above (an empty Faulty tray): straight from the line
+  { ...walkStep('walkToDispatchEmpty', 'line1', 'results', 'Farewell Party'), skip: (ctx) => ctx.faultyItems.length > 0 },
+  roomIntroStep('enterDispatch', 'results', 'Farewell Party'),
   // sorting + marking scores for the whole batch, on one screen
   {
     key: 'results',
@@ -104,6 +114,7 @@ export const LEVEL2_STEPS = [
       <BatchResultsScreen
         markedFortunes={ctx.markedFortunes}
         approvedItems={ctx.approvedItems}
+        total={5} /* fortunes dealt (Level2Game TOTAL): unsorted ones are charged as spoilt */
         onNext={(finalSortingScore) => { ctx.setSortingScore(finalSortingScore); nav.next(); }}
       />
     )
@@ -115,10 +126,12 @@ export const LEVEL2_STEPS = [
       <LevelDoneScreen
         batchName="Farewell Party batch"
         sorted={ctx.faultyItems.length + ctx.approvedItems.length}
-        total={ctx.faultyItems.length + ctx.approvedItems.length}
+        total={5}
         incentive={ctx.sortingScore + ctx.inspectionScore}
-        onReplay={() => nav.goto('eventTwo')}
+        maxIncentive={(ctx.faultyItems.length + ctx.approvedItems.length + ctx.faultyItems.length) * 1000}
+        /* no Replay: it dealt the same five fortunes again, so a second go scored on memory */
         onNext={ctx.onComplete}
+        nextLabel="Next"
       />
     )
   },

@@ -17,11 +17,11 @@ export const SUPERVISOR_STEPS = [
     cursor: 'pen',
     render: (ctx, nav) => (
       <SupervisionChecklistScreen
-        onNext={() => nav.next()} // decisions are recorded by analytics (supervisor_checklist_submitted)
+        onNext={(result) => { ctx.setReview(result); nav.next(); }} // also recorded by analytics (supervisor_checklist_submitted)
       />
     )
   },
-  { key: 'greatWork', render: (ctx, nav) => <SupervisionGreatWorkScreen onNext={nav.next} /> },
+  { key: 'greatWork', render: (ctx, nav) => <SupervisionGreatWorkScreen review={ctx.review} onNext={nav.next} /> },
   // Terminal step: hands off to the section's own onComplete instead of nav.next().
   { key: 'lastBatch', render: (ctx) => <SupervisionLastBatchScreen onNext={ctx.onComplete} /> },
 ];

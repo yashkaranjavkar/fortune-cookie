@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import TimerDial from './TimerDial';
-import { playSound, startLoop, preloadLoop } from '../sounds';
+import { playSound } from '../sounds';
+import { urlParts, findLink } from '../utils/urlParts';
+import usePageVisible from '../utils/usePageVisible';
 import { useMascotTrigger } from '../config/mascotTriggers';
 import { track, startTimer } from '../analytics';
 import { useScreenCovered } from '../utils/screenCover';
@@ -15,23 +17,77 @@ const HighlighterIcon = () => (
   </svg>
 );
 
-const HighlightedText = ({ text, selectedText }) => {
-  if (!selectedText || !text.includes(selectedText)) return text;
-  const parts = text.split(selectedText);
+// The player marks a fortune by tapping parts of its link (utils/urlParts.js) rather
+// than dragging over any stretch of text. A mark is one unbroken run of parts,
+// range = { from, to } (part indexes), or null:
+//   - tap an unmarked part next to the run: the run grows to take it in
+//   - tap the first or last part of the run: it drops out (the last one clears it)
+//   - tap anywhere else: the mark starts again from that part
+export function pickPart(range, k) {
+  if (!range) return { from: k, to: k };
+  const { from, to } = range;
+  if (k === from - 1) return { from: k, to };
+  if (k === to + 1) return { from, to: k };
+  if (k === from && k === to) return null;
+  if (k === from) return { from: from + 1, to };
+  if (k === to) return { from, to: to - 1 };
+  return { from: k, to: k };
+}
+
+// The mark as the rest of the game keeps it: { text, start } within the fortune's text
+function markOf(fortune, range) {
+  const link = range && findLink(fortune);
+  if (!link) return null;
+  const parts = urlParts(link.url);
+  const first = parts[range.from];
+  const last = parts[range.to];
+  if (!first || !last) return null;
+  return { text: link.url.slice(first.start, last.end), start: link.start + first.start };
+}
+
+// A fortune with its link split into tappable parts. A fortune with no link in it
+// shows as plain text (it can only be called "nothing wrong").
+function MarkableFortune({ fortune, range, onPick }) {
+  const text = fortune.text;
+  const link = findLink(fortune);
+  if (!link) return text;
+  const parts = urlParts(link.url);
   return (
     <>
-      {parts[0]}
-      <mark className="permanent-highlight">{selectedText}</mark>
-      {parts[1]}
+      {text.slice(0, link.start)}
+      <span className="mark-url">
+        {parts.map((p, k) => {
+          const on = !!range && k >= range.from && k <= range.to;
+          return (
+            <button
+              key={k}
+              type="button"
+              className={`mark-part${on ? ' marked' : ''}${on && k === range.from ? ' run-start' : ''}${on && k === range.to ? ' run-end' : ''}`}
+              aria-pressed={on}
+              aria-label={`${on ? 'Unmark' : 'Mark'} "${p.text}"`}
+              onClick={() => onPick(k)}
+              data-sound="none"
+            >
+              {p.text}
+            </button>
+          );
+        })}
+      </span>
+      {text.slice(link.start + link.url.length)}
     </>
   );
-};
+}
 
 export default function MarkingScreen({ faultyItems, onNext }) {
   const itemCount = faultyItems.length;
   const [timer, setTimer] = useState(30);
-  const [highlights, setHighlights] = useState(new Array(itemCount).fill(null));
-  const cardRefs = useRef([]);
+  // which parts of each fortune's link are marked: { from, to } | null (see pickPart)
+  const [ranges, setRanges] = useState(new Array(itemCount).fill(null));
+  // the same marks as { text, start } in the fortune's text, for grading and analytics
+  const highlights = ranges.map((r, i) => markOf(faultyItems[i], r));
+  // "Nothing wrong with this one": for a fortune that shouldn't have gone into the
+  // Faulty tray - it counts as dealt with, with nothing marked
+  const [cleared, setCleared] = useState(new Array(itemCount).fill(false));
   const fireMascot = useMascotTrigger();
   const markTimer = useRef(startTimer());
   const timeLeftRef = useRef(30);
@@ -44,115 +100,89 @@ export default function MarkingScreen({ faultyItems, onNext }) {
   const handleSubmitRef = useRef(() => {});
 
   // The countdown starts once the screen is actually showing - not while it's still
-  // behind the "Now entering" card that opens up into it
+  // behind the "Now entering" card that opens up into it - and pauses while the game's
+  // tab isn't on screen
   const covered = useScreenCovered();
+  const pageVisible = usePageVisible();
+  const started = useRef(false);
   useEffect(() => {
-    if (covered) return undefined;
-    markTimer.current = startTimer();
+    if (covered || !pageVisible) return undefined;
+    if (!started.current) { started.current = true; markTimer.current = startTimer(); }
     const interval = setInterval(() => {
       setTimer(prev => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          playSound('time-up');
-          playSound('toast');
-          fireMascot('markingTimeUp');
-          handleSubmitRef.current(true);
-          return 0;
-        }
-        if (prev - 1 <= 5) playSound('timer-tick');
-        return prev - 1;
+        if (prev - 1 <= 5 && prev - 1 > 0) playSound('timer-tick');
+        return Math.max(0, prev - 1);
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [covered]); // eslint-disable-line
-
-  // Marker sound while the player drags across a fortune: a looping felt-tip-on-paper
-  // rasp that gets louder the faster they move and fades when they hold still, so it
-  // sounds like the stroke itself. It stops when they let go.
-  const stroke = useRef(null);
+  }, [covered, pageVisible]); // eslint-disable-line
+  // Time's up: submitted from here, not from inside the state update above - setting the
+  // mascot's state there is what React warned about ("Cannot update a component while
+  // rendering a different component")
+  const timedOut = useRef(false);
   useEffect(() => {
-    preloadLoop('highlight-stroke');
-    return () => stopStroke();
-  }, []); // eslint-disable-line
+    if (timer !== 0 || timedOut.current) return;
+    timedOut.current = true;
+    playSound('time-up');
+    playSound('toast');
+    fireMascot('markingTimeUp');
+    handleSubmitRef.current(true);
+  }, [timer]); // eslint-disable-line
 
-  const stopStroke = () => {
-    const s = stroke.current;
-    if (!s) return;
-    clearTimeout(s.idle);
-    window.removeEventListener('pointermove', s.move);
-    window.removeEventListener('pointerup', stopStroke);
-    window.removeEventListener('pointercancel', stopStroke);
-    s.loop.stop();
-    stroke.current = null;
-  };
-
-  const startStroke = (e) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    stopStroke();
-    const s = { loop: startLoop('highlight-stroke'), x: e.clientX, y: e.clientY, t: performance.now(), idle: null };
-    s.move = (ev) => {
-      const now = performance.now();
-      const dt = Math.max(1, now - s.t);
-      const speed = Math.hypot(ev.clientX - s.x, ev.clientY - s.y) / dt; // px per ms
-      s.x = ev.clientX; s.y = ev.clientY; s.t = now;
-      s.loop.setLevel(0.35 + Math.min(0.65, speed / 0.8)); // any movement is audible; faster is louder
-      clearTimeout(s.idle);
-      s.idle = setTimeout(() => s.loop.setLevel(0), 90); // holding still: the marker goes quiet
-    };
-    window.addEventListener('pointermove', s.move);
-    window.addEventListener('pointerup', stopStroke);
-    window.addEventListener('pointercancel', stopStroke);
-    stroke.current = s;
-  };
-
-  const handleMouseUp = (index) => {
-    const selection = window.getSelection();
-    if (!selection || selection.isCollapsed) return;
-    const text = selection.toString();
-    if (!text) return;
-    const cardRef = cardRefs.current[index];
-    if (!cardRef) return;
-    const range = selection.getRangeAt(0);
-    if (cardRef.contains(range.commonAncestorContainer)) {
+  // Tapping a part of a fortune's link marks or unmarks it (see pickPart)
+  const handlePick = (index, k) => {
+    const next = pickPart(ranges[index], k);
+    const before = highlights[index];
+    const after = markOf(faultyItems[index], next);
+    if (after) {
       track('fortune_marked', {
         index,
         fortune: faultyItems[index].text,
-        marked_text: text,
-        replaced: highlights[index] || null,
+        marked_text: after.text,
+        replaced: before ? before.text : null,
+        start: after.start,
+        parts: [next.from, next.to],
         time_into_marking_ms: markTimer.current(),
       });
-      setHighlights(prev => {
-        const newHighlights = [...prev];
-        newHighlights[index] = text;
-        return newHighlights;
-      });
-      selection.removeAllRanges();
+      playSound('select');
+    } else {
+      track('fortune_mark_removed', { index, fortune: faultyItems[index].text, removed_text: before ? before.text : null });
+      playSound('highlight-remove');
     }
+    setRanges(prev => prev.map((r, i) => (i === index ? next : r)));
+    if (next) setCleared(prev => prev.map((c, i) => (i === index ? false : c)));
   };
 
-  const handleDoubleClick = (index) => {
-    track('fortune_mark_removed', { index, fortune: faultyItems[index].text, removed_text: highlights[index] });
-    setHighlights(prev => {
-      const newHighlights = [...prev];
-      newHighlights[index] = null;
-      return newHighlights;
-    });
-    playSound('highlight-remove');
+  const toggleCleared = (index) => {
+    const on = !cleared[index];
+    track('fortune_marked_nothing_wrong', { index, fortune: faultyItems[index].text, on, time_into_marking_ms: markTimer.current() });
+    setCleared(prev => prev.map((c, i) => (i === index ? on : c)));
+    if (on) setRanges(prev => prev.map((r, i) => (i === index ? null : r)));
+    playSound('select');
   };
 
-  // Next stays locked until every fortune has a mark. If the timer runs out first,
-  // whatever is marked (or not) is sent through as-is for inspection.
-  const markedCount = highlights.filter(Boolean).length;
+  // Next stays locked until every fortune has a mark (or is called fine). If the timer
+  // runs out first, whatever is marked (or not) is sent through as-is for inspection.
+  const markedCount = highlights.filter((h, i) => h || cleared[i]).length;
   const allMarked = markedCount === itemCount;
   const handleSubmit = (autoSubmitted = false) => {
     const data = faultyItems.map((fortune, i) => ({
       fullText: fortune.text,
-      markedText: highlights[i],
+      markedText: highlights[i] ? highlights[i].text : null,
+      markedStart: highlights[i] ? highlights[i].start : null,
+      calledFine: Boolean(cleared[i]),
       isPhishy: fortune.isPhishy,
-      invalidPart: fortune.invalidPart
+      invalidPart: fortune.invalidPart,
+      // the real website and the link as dealt: grading works out which part of a fake
+      // link is the fake one from these (fortuneGrading.js invalidRangeOf)
+      domain: fortune.domain || null,
+      url: fortune.url || null,
+      // why it's faulty, for the inspection's explanation
+      urlType: fortune.urlType || null,
+      textType: fortune.textType || null
     }));
     track('marking_submitted', {
-      items: data.map(d => ({ fortune: d.fullText, marked_text: d.markedText || null, is_phishy: typeof d.isPhishy === 'boolean' ? d.isPhishy : null, invalid_part: d.invalidPart || null })),
+      items: data.map(d => ({ fortune: d.fullText, marked_text: d.markedText || null, called_fine: d.calledFine, is_phishy: typeof d.isPhishy === 'boolean' ? d.isPhishy : null, invalid_part: d.invalidPart || null })),
       marked_count: data.filter(d => d.markedText).length,
       item_count: data.length,
       auto_submitted: autoSubmitted === true,
@@ -172,25 +202,31 @@ export default function MarkingScreen({ faultyItems, onNext }) {
 
       <div className="marking-instruction">
         <HighlighterIcon />
-        Select the part of each fortune that looks suspicious to mark it
+        Tap the parts of the link that look wrong to mark them &mdash; or say there&rsquo;s nothing wrong with it
       </div>
 
       <div className="marking-list">
         {Array.from({ length: itemCount }).map((_, index) => (
           <div key={index} className="marking-row">
-            <div
-              className="fortune-paper"
-              ref={el => cardRefs.current[index] = el}
-              onPointerDown={startStroke}
-              onMouseUp={() => handleMouseUp(index)}
-            >
-              <HighlightedText text={faultyItems[index].text} selectedText={highlights[index]} />
+            <div className="fortune-paper">
+              <MarkableFortune
+                fortune={faultyItems[index]}
+                range={ranges[index]}
+                onPick={(k) => handlePick(index, k)}
+              />
               {highlights[index] && (
-                <span className="remove-highlight-btn" onDoubleClick={() => handleDoubleClick(index)}>
-                  (Double-click to remove)
-                </span>
+                <span className="mark-hint">Tap the marked parts again to unmark them</span>
               )}
             </div>
+            <button
+              type="button"
+              className={`marking-none${cleared[index] ? ' on' : ''}`}
+              aria-pressed={cleared[index]}
+              onClick={() => toggleCleared(index)}
+              data-sound="none"
+            >
+              {cleared[index] ? '✓ Nothing wrong with this one' : 'Nothing wrong with this one'}
+            </button>
           </div>
         ))}
       </div>
@@ -200,7 +236,7 @@ export default function MarkingScreen({ faultyItems, onNext }) {
       <div className="marking-footer">
         {!allMarked && (
           <p className="marking-progress" aria-live="polite">
-            Mark every fortune to continue &middot; {markedCount} of {itemCount} marked
+            Mark every fortune to continue &middot; {markedCount} of {itemCount} done
           </p>
         )}
         <button className={`next-btn${allMarked ? ' enabled' : ''}`} onClick={handleSubmit} disabled={!allMarked}>

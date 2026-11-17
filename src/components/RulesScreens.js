@@ -17,7 +17,7 @@ export function ruleIcon(title = '') {
 export function RulesLayout({ level, title, step, steps, onBack, onNext, children }) {
   return (
     <StoryScreen
-      kicker={`Level ${level} · Rules`}
+      kicker="Rules"
       title={title}
       icon={ruleIcon(title)}
       centered
@@ -42,7 +42,7 @@ export function BalloonRefresherScreen({ level, onReplay, onNext }) {
   };
   return (
     <StoryScreen
-      kicker={`Level ${level} · Rules`}
+      kicker="Rules"
       title="Three chances to look again"
       icon={SEAL_ICONS.balloon}
       centered

@@ -5,11 +5,8 @@ import LoaderScreen from '../../components/LoaderScreen';
 import LevelDoneScreen from '../../components/LevelDoneScreen';
 import {
   PaymentScreen,
-  URLsPartScreen,
-  ValidRuleScreen,
   InvalidURLSequence,
-  ValidVsFaultyScreen,
-  BalloonScreen
+  ValidVsFaultyScreen
 } from '../../components/LevelOneInstructions';
 import {
   ThirtySecondsScreen,
@@ -24,13 +21,11 @@ import { walkStep, roomIntroStep } from './transitionSteps';
 // Reorder, insert, or remove entries here to change the flow - nothing else references
 // a step by position, only by its `key`.
 export const LEVEL1_STEPS = [
-  { key: 'urlsPart', render: (ctx, nav) => <URLsPartScreen onNext={nav.next} /> },
-  { key: 'validRule', render: (ctx, nav) => <ValidRuleScreen onBack={nav.back} onNext={nav.next} /> },
-  { key: 'invalidSeq', render: (ctx, nav) => <InvalidURLSequence onBack={nav.back} onNext={nav.next} /> },
-  { key: 'validVsFaulty', render: (ctx, nav) => <ValidVsFaultyScreen onBack={nav.back} onNext={nav.next} /> },
-  { key: 'balloon', render: (ctx, nav) => <BalloonScreen onReplay={() => nav.goto('urlsPart')} onNext={nav.next} /> },
-
-  { key: 'payment', render: (ctx, nav) => <PaymentScreen onBack={nav.back} onNext={nav.next} /> },
+  // Three rules screens (was six): valid vs faulty -> how to spot a fake link -> payment.
+  // The balloons introduce themselves in-game, so they no longer need a screen here.
+  { key: 'validVsFaulty', render: (ctx, nav) => <ValidVsFaultyScreen onNext={nav.next} stepIndex={0} totalSteps={3} /> },
+  { key: 'invalidSeq', render: (ctx, nav) => <InvalidURLSequence onBack={nav.back} onNext={nav.next} stepIndex={1} totalSteps={3} /> },
+  { key: 'payment', render: (ctx, nav) => <PaymentScreen onBack={nav.back} onNext={nav.next} stepIndex={2} totalSteps={3} /> },
 
   walkStep('walkToLine', 'briefing', 'line1', 'Level 1'),
   roomIntroStep('enterLine', 'line1', 'Level 1'),
@@ -104,7 +99,7 @@ export const LEVEL1_STEPS = [
         sorted={ctx.faultyItems.length + ctx.approvedItems.length}
         total={ctx.faultyItems.length + ctx.approvedItems.length}
         incentive={ctx.sortingScore + ctx.inspectionScore}
-        onReplay={() => nav.goto('urlsPart')}
+        onReplay={() => nav.goto('validVsFaulty')}
         onNext={ctx.onComplete}
       />
     )

@@ -1,8 +1,10 @@
 import React, { useMemo, useRef, useState } from 'react';
 import TraySelectionScreen from '../components/TraySelectionScreen';
+import { BUNCHES_PER_TRAY } from '../config/fortuneBlueprint';
+import { markPretestTaken } from '../utils/progress';
 import FortuneSelectionScreen from '../components/FortuneSelectionScreen';
 import { track } from '../analytics';
-import { useFortunePlan, buildPartPlan, gradeBunch, recordTestResult } from '../utils/fortunePlan';
+import { useFortunePlan, buildPartPlan, gradeBunch, recordTestResult, bunchAsk } from '../utils/fortunePlan';
 
 // share of correct answers per fortune type / URL attack / text type / URL type /
 // website / familiarity, for the summary event
@@ -47,9 +49,12 @@ export default function TraySortingSection({ onComplete, test = 'pretest' }) {
   // the bunch on screen: the tray's first opened bunch gets its first set of fortunes,
   // the second its second, whichever cookie bunch the player clicked
   const fortunes = trays[trayIndex][Math.max(0, brokenBunches.length - 1)] || [];
+  // what this bunch asks for - most bunches the faulty fortunes, one the valid ones
+  // (PART_BLUEPRINTS[part].test.asks, in the order the bunches are opened)
+  const ask = bunchAsk(plan, trayIndex * BUNCHES_PER_TRAY + Math.max(0, brokenBunches.length - 1));
 
   const handleSubmitFortunes = (selectedIndexes) => {
-    rows.current.push(...gradeBunch(fortunes, selectedIndexes).map(r => ({ ...r, tray: trayIndex })));
+    rows.current.push(...gradeBunch(fortunes, selectedIndexes, ask).map(r => ({ ...r, tray: trayIndex })));
     if (brokenBunches.length < 2) {
       setGamePhase('selection');
     } else if (trayIndex < trayCount - 1) {
@@ -59,18 +64,23 @@ export default function TraySortingSection({ onComplete, test = 'pretest' }) {
       setGamePhase('selection');
     } else {
       const result = recordTestResult(plan, test, rows.current);
+      // a later start of this part skips its pre-test (progress.js)
+      if (test === 'pretest' && plan.part) markPretestTaken(plan.part, plan.player);
       track('tray_test_complete', {
         test,
         part: plan.part,
         answered: result.answered,
         correct: result.correct,
         accuracy: result.accuracy,
+        balanced_accuracy: result.balancedAccuracy,
+        attempt: plan.attempt || null,
         by_type: breakdown(rows.current, 'type'),
         by_attack: breakdown(rows.current, 'attack'),
         by_text_type: breakdown(rows.current, 'text_type'),
         by_url_type: breakdown(rows.current, 'url_type'),
         by_domain: breakdown(rows.current, 'domain'),
         by_familiarity: breakdown(rows.current, 'familiarity'),
+        by_ask: breakdown(rows.current, 'ask'),
       });
       onComplete();
     }
@@ -80,6 +90,7 @@ export default function TraySortingSection({ onComplete, test = 'pretest' }) {
     <>
       {gamePhase === 'selection' && (
         <TraySelectionScreen
+          title={test === 'posttest' ? 'Loading Bay' : 'Training Zone'}
           trayNumber={trayIndex}
           totalTrays={trayCount}
           brokenBunches={brokenBunches}
@@ -93,6 +104,7 @@ export default function TraySortingSection({ onComplete, test = 'pretest' }) {
           bunchNumber={bunchIndex}
           fortunes={fortunes}
           test={test}
+          ask={ask}
           onSubmit={handleSubmitFortunes}
         />
       )}

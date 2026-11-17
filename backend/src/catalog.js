@@ -26,8 +26,13 @@ const EVENT_CATALOG = {
   session_end: { use: 'insight', fields: ['duration_ms', 'game_ms', 'active_ms', 'events_sent', 'last_screen', 'reason'] },
   game_started: { use: 'insight', fields: ['pre_game_ms', 'part'] },
   // the game is played in parts (stages); each part's fortunes are dealt once when it starts
-  part_start: { use: 'insight', fields: ['part'] },
-  part_complete: { use: 'insight', fields: ['part', 'pretest_accuracy', 'posttest_accuracy'] },
+  part_start: { use: 'insight', fields: ['part', 'resumed', 'section'] },
+  // sent once the player is known (Part 1: after the details form). attempt: this
+  // player's (Employee ID's) start of this part, 1 = first; pretest_skipped: they already
+  // took its pre-test, so this replay skips it; player_known: an Employee ID was available
+  part_attempt: { use: 'insight', fields: ['part', 'attempt', 'pretest_skipped', 'player_known'] },
+  // *_balanced_accuracy: the chance-proof score (guessing = 0.5); posttest_balanced_accuracy unlocks the next part
+  part_complete: { use: 'insight', fields: ['part', 'attempt', 'pretest_accuracy', 'posttest_accuracy', 'pretest_balanced_accuracy', 'posttest_balanced_accuracy'] },
   fortune_plan_built: { use: 'insight', fields: ['part', 'interests', 'familiar_domains', 'pretest', 'posttest', 'level', 'fortunes', 'balance', 'shortfalls'] },
   app_hidden: { use: 'insight', fields: ['screen'] },
   app_visible: { use: 'insight', fields: ['screen', 'hidden_ms'] },
@@ -68,9 +73,10 @@ const EVENT_CATALOG = {
   // the tray rounds are each part's pre-test (Training) and post-test (Final trays)
   tray_fortunes_selected: {
     use: 'difficulty',
-    fields: ['test', 'tray', 'bunch', 'selected', 'selected_count', 'shown', 'selected_ids', 'correct_count', 'decision_ms'],
+    // ask: what the bunch asked the player to pick - 'faulty' or 'valid'
+    fields: ['test', 'tray', 'bunch', 'ask', 'selected', 'selected_count', 'shown', 'selected_ids', 'correct_count', 'decision_ms'],
   },
-  tray_test_complete: { use: 'insight', fields: ['test', 'part', 'answered', 'correct', 'accuracy', 'by_type', 'by_attack', 'by_text_type', 'by_url_type', 'by_domain', 'by_familiarity'] },
+  tray_test_complete: { use: 'insight', fields: ['test', 'part', 'answered', 'correct', 'accuracy', 'balanced_accuracy', 'attempt', 'by_type', 'by_attack', 'by_text_type', 'by_url_type', 'by_domain', 'by_familiarity', 'by_ask'] },
   demo_fortune_sorted: { use: 'difficulty', fields: ['tray', 'fortune', 'attempt', 'decision_ms'] },
 
   /* ---------- Levels: sorting ---------- */
@@ -90,12 +96,15 @@ const EVENT_CATALOG = {
   /* ---------- Levels: marking & inspection ---------- */
   fortune_marked: { use: 'difficulty', fields: ['index', 'fortune', 'marked_text', 'replaced', 'time_into_marking_ms'] },
   fortune_mark_removed: { use: 'difficulty', fields: ['index', 'fortune', 'removed_text'] },
+  fortune_marked_nothing_wrong: { use: 'difficulty', fields: ['index', 'fortune', 'on', 'time_into_marking_ms'] },
   marking_submitted: {
     use: 'difficulty',
     fields: ['items', 'marked_count', 'item_count', 'auto_submitted', 'time_left_s', 'decision_ms'],
   },
+  // tier: correct | partial | cleared (a valid fortune left unmarked: a sorting slip caught, ₹0) | wrong
   inspection_revealed: { use: 'difficulty', fields: ['index', 'fortune', 'marked_text', 'invalid_part', 'tier', 'points'] },
   inspection_complete: { use: 'difficulty', fields: ['total_points', 'tiers'] },
+  // tiers include spoilt: fortunes whose timer ran out (−₹800 each)
   sorting_scored: { use: 'difficulty', fields: ['total_points', 'tiers'] },
   level_complete: { use: 'personalization', fields: ['batch', 'sorted', 'total', 'incentive'] },
   level_replay: { use: 'difficulty', fields: ['batch'] },

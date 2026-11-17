@@ -18,8 +18,14 @@ const LightLayout = ({ title, kicker = 'Marking', icon = SEAL_ICONS.marker, onBa
 );
 
 // What to mark, and an example marked fortune - Level 1's by default (the URL);
-// Level 2 passes its own (a fake URL, or context that doesn't match a real one)
-const MARK_URL = 'You have to mark the invalid part in the URL of the fortune before sending it for inspection.';
+// Level 2 passes MARK_LINK below
+const MARK_URL = 'You have to mark the fake part of the link in the fortune before sending it for inspection.';
+// Level 2 onwards: the link is what gets marked either way - a fake one, or a real one
+// sitting in a fortune that has nothing to do with it
+export const MARK_LINK = "Mark what's wrong with the link in each faulty fortune before sending it for inspection - the fake part of a fake link, or the whole link when a real one sits in a fortune that has nothing to do with it.";
+export const MARK_LINK_SAMPLE = (
+  <>You will make your payments safer with the help of <span className="invalid-url">https://www.youtube.com/</span> 🖊️</>
+);
 const MARK_URL_SAMPLE = (
   <>Your favorite artist has uploaded their new album on <span className="invalid-url">http://www.youttube.com/</span> 🖊️</>
 );
@@ -44,9 +50,9 @@ export function ThirtySecondsScreen({ onNext, onBack, onSkip, faultyCount = 2, i
 
 // Legend copy per segment kind, matching the reference reveal screen.
 const SEGMENT_LEGEND = {
-  correct: { label: 'Correct identification', note: 'This part is invalid & you marked it', className: 'correct' },
-  wrong: { label: 'Wrong identification', note: 'This part is not invalid but you marked it', className: 'wrong' },
-  missed: { label: 'Missed', note: "This part is invalid but you didn't mark it", className: 'missed' },
+  correct: { label: 'Correct identification', note: 'This is the faulty part & you marked it', className: 'correct' },
+  wrong: { label: 'Wrong identification', note: 'This part is fine but you marked it', className: 'wrong' },
+  missed: { label: 'Missed', note: "This is the faulty part but you didn't mark it", className: 'missed' },
 };
 
 export function TorchInspectScreen({ markedFortunes, onNext }) {
@@ -58,23 +64,20 @@ export function TorchInspectScreen({ markedFortunes, onNext }) {
   const swipePlayed = useRef(false);
   const currency = useCurrency();
 
-  const fortunes = (markedFortunes && markedFortunes.length > 0)
-    ? markedFortunes
-    : [
-        {
-          fullText: "Your favorite artist has uploaded their new album on http://www.youtube.com/ 🎵",
-          markedText: "http://",
-          isPhishy: false,
-          invalidPart: null
-        }
-      ];
+  // Only ever the player's own fortunes. (With an empty Faulty tray the level skips
+  // this screen; if it's reached anyway, it just moves on.)
+  const fortunes = markedFortunes || [];
+  const nothingToInspect = fortunes.length === 0;
+  useEffect(() => {
+    if (nothingToInspect) onNext(0);
+  }, []); // eslint-disable-line
 
   useEffect(() => {
     setTorchValue(0);
     swipePlayed.current = false;
   }, [currentIndex]);
 
-  const currentFortune = fortunes[currentIndex];
+  const currentFortune = fortunes[currentIndex] || { fullText: '', markedText: null };
   const isLast = currentIndex === fortunes.length - 1;
 
   // Real correct/wrong/missed reveal: compares what was marked against the fortune's
@@ -83,6 +86,12 @@ export function TorchInspectScreen({ markedFortunes, onNext }) {
   const segments = diffFortuneMarking(currentFortune.fullText, currentFortune, currentFortune.markedText);
   const tier = gradeFortuneMarking(currentFortune.fullText, currentFortune, currentFortune.markedText);
   const kindsShown = Array.from(new Set(segments.map(s => s.kind).filter(k => k !== 'plain')));
+  // what is actually wrong with this fortune (or that nothing is), in one line
+  const why = !currentFortune.isPhishy
+    ? (currentFortune.isPhishy === false ? 'Nothing is wrong with this fortune - it belonged in the Approved tray.' : null)
+    : currentFortune.urlType === 'legitimate' ? 'The link is real, but this fortune has nothing to do with that website.'
+      : currentFortune.urlType === 'suspicious' ? 'The link is a fake of the real website.'
+        : null;
 
   const tierCounts = useRef({ correct: 0, partial: 0, wrong: 0 });
   const handleNext = () => {
@@ -147,6 +156,7 @@ export function TorchInspectScreen({ markedFortunes, onNext }) {
   const litTo = Math.min(torchValue + 6, 100);
   const revealMask = `linear-gradient(to right, #000 0%, #000 ${torchValue}%, transparent ${litTo}%)`;
 
+  if (nothingToInspect) return null;
   return (
     <div className="inspection-room-screen ti-room">
       <div className="inspection-title">INSPECTION ROOM</div>
@@ -217,8 +227,17 @@ export function TorchInspectScreen({ markedFortunes, onNext }) {
             <div className="inspection-legend-row">
               {kindsShown.length === 0 ? (
                 <div className="inspection-legend-area">
-                  <div className="legend-text correct">Correct identification</div>
-                  <div className="legend-subtext">Nothing was invalid here &amp; you left it unmarked</div>
+                  {tier === 'cleared' ? (
+                    <>
+                      <div className="legend-text partial">Sorting slip caught</div>
+                      <div className="legend-subtext">Nothing was faulty here &amp; you left it unmarked - but it belonged in the Approved tray</div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="legend-text correct">Correct identification</div>
+                      <div className="legend-subtext">Nothing was faulty here &amp; you left it unmarked</div>
+                    </>
+                  )}
                 </div>
               ) : kindsShown.map(kind => (
                 <div className="inspection-legend-area" key={kind}>
@@ -231,6 +250,7 @@ export function TorchInspectScreen({ markedFortunes, onNext }) {
               </div>
             </div>
           )}
+          {isRevealed && why && <p className="ti-why">{why}</p>}
         </div>
 
         {isRevealed && (
@@ -246,6 +266,7 @@ export function TorchInspectScreen({ markedFortunes, onNext }) {
 const INSPECTION_REWARD_CASES = [
   { key: 'correct', kind: 'earn', amount: '+', value: 1000, title: 'Correct inspection', note: 'You found exactly what was wrong' },
   { key: 'partial', kind: 'neutral', amount: '', value: 0, title: 'Partially correct inspection', note: 'Close, but not the full picture' },
+  { key: 'cleared', kind: 'neutral', amount: '', value: 0, title: 'Nothing wrong with a valid fortune', note: 'You caught your own sorting slip - it should have been approved' },
   { key: 'wrong', kind: 'lose', amount: '−', value: 800, title: 'Wrong inspection', note: 'The wrong call costs the batch' }
 ];
 
@@ -285,19 +306,13 @@ export function StartMarkingScreen({ onNext, faultyCount = 2 }) {
       <div className="start-marking-tray-wrapper">
         <SortTray type="faulty" items={faultyPreview} />
       </div>
-      <p className="ff-text">Highlight the part of each fortune in the Faulty tray that makes it faulty.</p>
+      <p className="ff-text">Highlight the link in each fortune in the Faulty tray.</p>
     </LightLayout>
   );
 }
 
-const FALLBACK_FAULTY = [
-  { fullText: "The perfect balance of code and creativity awaits you as you build your next masterpiece with auth-webflow.com. 🎨🛠️", markedText: "auth-webflow.com", isPhishy: true, invalidPart: "auth-webflow.com" },
-  { fullText: "Your patience will soon bloom like a rare flower on x-secure.net in the spring rain. 🌸", markedText: "x-secure.net", isPhishy: true, invalidPart: "x-secure.net" }
-];
-const FALLBACK_APPROVED = [
-  { text: "Do not fear the complex equations of life; master the mechanics of airbnb.com to find your balance. ⚖️", isPhishy: false },
-  { text: "An exciting new role is waiting for you; let naukri.com help you make your next bold career move. 🚀💼", isPhishy: false }
-];
+// Shown in place of a tray's fortunes when the player put nothing in it
+const EmptyTrayNote = () => <p className="sr-empty">Nothing was sorted into this tray.</p>;
 
 // The invalid part of a fortune, shown highlighted - green for what the player
 // correctly caught in the faulty tray, or the "missed" style for a phishy fortune
@@ -316,8 +331,9 @@ const RevealedFortune = ({ text, marked, className = 'highlighted-correct' }) =>
 
 export function ResultsScreen({ markedFortunes, approvedItems, onNext }) {
   const currency = useCurrency();
-  const faulty = (markedFortunes && markedFortunes.length > 0) ? markedFortunes : FALLBACK_FAULTY;
-  const approved = (approvedItems && approvedItems.length > 0) ? approvedItems : FALLBACK_APPROVED;
+  // only what the player actually sorted - an empty tray stays empty
+  const faulty = markedFortunes || [];
+  const approved = approvedItems || [];
 
   useEffect(() => {
     playSound('coin-gain');
@@ -329,6 +345,7 @@ export function ResultsScreen({ markedFortunes, approvedItems, onNext }) {
         <div className="sr-tray-col">
           <div className="sr-tray-label faulty">Faulty Tray</div>
           <div className="sr-strip-list">
+            {faulty.length === 0 && <EmptyTrayNote />}
             {faulty.map((fortune, index) => {
               const tier = gradeFortuneMarking(fortune.fullText, fortune, fortune.markedText);
               const amount = REWARD_AMOUNT[tier];
@@ -357,6 +374,7 @@ export function ResultsScreen({ markedFortunes, approvedItems, onNext }) {
         <div className="sr-tray-col">
           <div className="sr-tray-label approved">Approved Tray</div>
           <div className="sr-strip-list">
+            {approved.length === 0 && <EmptyTrayNote />}
             {approved.map((fortune, index) => {
               const tier = gradeApprovedSort(fortune);
               const amount = REWARD_AMOUNT[tier];
@@ -389,13 +407,18 @@ export function ResultsScreen({ markedFortunes, approvedItems, onNext }) {
 const RESULT_ICON = {
   correct: { mark: '✓', label: 'right', className: 'ok' },
   partial: { mark: '½', label: 'partly right', className: 'half' },
+  cleared: { mark: '○', label: 'sorting slip caught', className: 'half' },
   wrong: { mark: '✗', label: 'wrong', className: 'bad' },
 };
 
-export function BatchResultsScreen({ markedFortunes, approvedItems, onNext }) {
+// total: how many fortunes the level dealt - any not in either tray ran out of time
+// and are charged as spoilt (SORT_REWARD_AMOUNT.spoilt). Left out, nothing is charged.
+export function BatchResultsScreen({ markedFortunes, approvedItems, total: dealt, onNext }) {
   const currency = useCurrency();
-  const faulty = (markedFortunes && markedFortunes.length > 0) ? markedFortunes : FALLBACK_FAULTY;
-  const approved = (approvedItems && approvedItems.length > 0) ? approvedItems : FALLBACK_APPROVED;
+  // only what the player actually sorted - an empty tray stays empty
+  const faulty = markedFortunes || [];
+  const approved = approvedItems || [];
+  const spoilt = Math.max(0, (dealt || 0) - faulty.length - approved.length);
 
   const rows = [
     ...faulty.map(f => {
@@ -423,6 +446,15 @@ export function BatchResultsScreen({ markedFortunes, approvedItems, onNext }) {
         mark: 0,
       };
     }),
+    ...Array.from({ length: spoilt }, () => ({
+      tray: 'spoilt',
+      text: 'Spoilt - its timer ran out before it was sorted',
+      sortTier: 'spoilt',
+      sorted: 'wrong',
+      marked: null,
+      sort: SORT_REWARD_AMOUNT.spoilt,
+      mark: 0,
+    })),
   ];
   const sortTotal = rows.reduce((n, r) => n + r.sort, 0);
   const markTotal = rows.reduce((n, r) => n + r.mark, 0);
@@ -464,7 +496,7 @@ export function BatchResultsScreen({ markedFortunes, approvedItems, onNext }) {
         {rows.map((r, i) => (
           <div key={i} className="br-row" role="row">
             <span className="br-fortune" role="cell" title={r.text}>
-              <span className={`br-dot ${r.tray}`} title={r.tray === 'faulty' ? 'Faulty tray' : 'Approved tray'} />
+              <span className={`br-dot ${r.tray}`} title={r.tray === 'faulty' ? 'Faulty tray' : r.tray === 'approved' ? 'Approved tray' : 'Spoilt'} />
               <span className="br-text">{r.text}</span>
             </span>
             <span role="cell">{icon(r.sorted, 'Sorted')}</span>
@@ -472,9 +504,13 @@ export function BatchResultsScreen({ markedFortunes, approvedItems, onNext }) {
             <span className={`br-amt ${tone(r.sort + r.mark)}`} role="cell">{money(r.sort + r.mark)}</span>
           </div>
         ))}
+        {rows.length === 0 && (
+          <p className="br-empty">No fortunes were sorted, so there is nothing to pay out.</p>
+        )}
         <div className="br-key" aria-hidden="true">
           <span><i className="br-dot faulty" /> Faulty tray</span>
           <span><i className="br-dot approved" /> Approved tray</span>
+          {spoilt > 0 && <span><i className="br-dot spoilt" /> Spoilt (timer ran out)</span>}
         </div>
       </div>
 

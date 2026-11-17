@@ -181,3 +181,19 @@
 .sorting-content .sf-tray-box { padding: 8px 10px; gap: 6px; }
 .sorting-content .sf-tray-dropzone { padding: 8px 0; }
 .sorting-content .sf-tray-col { width: 200px; }
+
+/* the arrow keys named on the Sorting Fortunes screen */
+.sf-key {
+  display: inline-block;
+  min-width: 1.6em;
+  margin: 0 3px;
+  padding: 0 6px;
+  border: 1px solid var(--brown-light, #9C7350);
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  background: #fff;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+}

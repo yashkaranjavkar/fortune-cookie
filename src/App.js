@@ -18,12 +18,16 @@ import { initAnalytics, setContext, track, enterScreen, startGameClock } from '.
 import { useCursorVeil } from './utils/cursor';
 import { ScreenCoveredContext } from './utils/screenCover';
 import { FortunePlanContext, buildPartPlan, planSummary } from './utils/fortunePlan';
-import { loadProgress, markPartComplete, rememberRegion, rememberInterests } from './utils/progress';
+import { loadProgress, markPartComplete, rememberRegion, rememberInterests, rememberPlayer, clearResume, hasTakenPretest, startAttempt } from './utils/progress';
 import BackendStatusBanner from './components/BackendStatusBanner';
 import { ANALYTICS } from './config/analytics';
 import StagesScreen, { PartCompleteScreen } from './components/StagesScreen';
 
 const USING_PARTS = ACTIVE_FLOW === 'parts';
+// Every start of a part plays all of its sections - the details form and the story
+// opening included. (Skipping them on "replays" was counted per browser, so on a shared
+// playtest machine every player after the first was dropped straight onto the factory
+// floor with no context.)
 const sectionsOf = (partKey) => (USING_PARTS ? (GAME_PARTS[partKey] || { sections: [] }).sections : GAME_FLOWS[ACTIVE_FLOW]);
 
 initAnalytics({ gameFlow: USING_PARTS ? PART_ORDER : GAME_FLOWS[ACTIVE_FLOW] });
@@ -54,46 +58,81 @@ function App() {
   const [partKey, setPartKey] = useState(() => (USING_PARTS ? null : 'flow'));
   // The part just finished, while its "Part complete" card is up
   const [finishedPart, setFinishedPart] = useState(null);
+  const [finishedResult, setFinishedResult] = useState(null); // its final-trays score, for that card
+  // Every part starts from its beginning: a part left half-way (the page was reloaded)
+  // is not picked up again. Saved runs from older builds are wiped once on load.
+  useEffect(() => { clearResume(); }, []);
   const [run, setRun] = useState(0); // counts part starts, so replaying a part starts it fresh
   const [sectionIndex, setSectionIndex] = useState(0);
   const [phase, setPhase] = useState('section'); // 'section' | 'walk' | 'roomIntro'
   const [region, setRegion] = useState(progress.region || '');
 
-  const GAME_FLOW = partKey ? sectionsOf(partKey) : [];
   // The categories the player picked on "What do you use the internet for most?"
   // (kept between visits), and the part start they were last picked in
   const [interests, setInterests] = useState(progress.interests || []);
   const [picksRun, setPicksRun] = useState(-1);
+  // Who is playing: the Employee ID from Part 1's details form (remembered, so Part 2 -
+  // which has no form - knows it too). The pre-test skip and the attempt count are kept
+  // per player, not per browser, so on a shared machine each new player gets the whole
+  // part, pre-test included.
+  const [playerId, setPlayerId] = useState(progress.employeeId || '');
+  const GAME_FLOW = partKey ? sectionsOf(partKey) : [];
   // A part that asks for them (Part 1) deals its fortunes once they're in
   const awaitingPicks = GAME_FLOW.includes('playerDetails') && picksRun !== run;
-  // This part's fortunes, dealt once - balanced around those categories
-  const plan = useMemo(
-    () => (partKey && !awaitingPicks ? buildPartPlan(partKey === 'flow' ? 'part1' : partKey, { interests }) : null),
-    [partKey, run, awaitingPicks, interests] // eslint-disable-line
-  );
+  // This part's fortunes, dealt once - balanced around those categories. Part 1's are
+  // dealt when its details form is done, so the player is known by then.
+  const plan = useMemo(() => {
+    if (!partKey || awaitingPicks) return null;
+    const planPart = partKey === 'flow' ? 'part1' : partKey;
+    const built = buildPartPlan(planPart, { interests });
+    built.player = playerId || null;
+    // this player already took this part's pre-test (a replay): skip the Training trays
+    built.skipPretest = Boolean(playerId) && hasTakenPretest(planPart, playerId);
+    return built;
+  }, [partKey, run, awaitingPicks, interests]); // eslint-disable-line
   useEffect(() => {
-    if (plan) track('fortune_plan_built', planSummary(plan));
-  }, [plan]);
+    if (!plan) return;
+    plan.attempt = startAttempt(plan.part, plan.player);
+    track('fortune_plan_built', planSummary(plan));
+    track('part_attempt', { part: plan.part, attempt: plan.attempt, pretest_skipped: plan.skipPretest, player_known: Boolean(plan.player) });
+  }, [plan]); // eslint-disable-line
 
   const startPart = (key) => {
-    track('part_start', { part: key });
+    // resumed stays in the event (always false now) so the dashboard's fields don't change
+    track('part_start', { part: key, resumed: false, section: sectionsOf(key)[0] });
     setPartKey(key);
     setRun(r => r + 1);
     setSectionIndex(0);
     setPhase('section');
     // a part without the title screen starts the game clock here instead
-    if (!sectionsOf(key).includes('opening')) startGameClock({ part: key });
+    if (!sectionsOf(key).includes('opening')) startGameClock({ part: key, resumed: false });
+  };
+
+  const handlePlayerChange = (id) => {
+    setPlayerId(id);
+    setProgress(p => rememberPlayer(p, id));
   };
 
   const finishPart = () => {
     const post = plan && plan.results.posttest;
-    const accuracy = post ? post.accuracy : 0;
+    // the next part unlocks on the chance-proof score (fortunePlan.js balancedAccuracy):
+    // ticking everything, nothing or at random scores 50%, so guessing can't unlock it
+    const score = post ? post.balancedAccuracy : 0;
+    const pre = plan && plan.results.pretest;
     track('part_complete', {
       part: partKey,
-      pretest_accuracy: plan && plan.results.pretest ? plan.results.pretest.accuracy : null,
+      attempt: plan ? plan.attempt : null,
+      pretest_accuracy: pre ? pre.accuracy : null,
       posttest_accuracy: post ? post.accuracy : null,
+      pretest_balanced_accuracy: pre ? pre.balancedAccuracy : null,
+      posttest_balanced_accuracy: post ? post.balancedAccuracy : null,
     });
-    setProgress(p => markPartComplete(p, partKey, accuracy));
+    setProgress(p => markPartComplete(p, partKey, score));
+    const line = plan && plan.results.level; // what the level round paid (LevelDoneScreen)
+    setFinishedResult(post ? {
+      correct: post.correct, answered: post.answered, accuracy: post.accuracy, score,
+      earned: line ? line.incentive : null, maxEarned: line ? line.maxIncentive : null,
+    } : null);
     setFinishedPart(partKey);
     setPartKey(null);
   };
@@ -209,7 +248,7 @@ function App() {
           <StagesScreen progress={progress} onPlay={startPart} />
         )}
         {USING_PARTS && !partKey && finishedPart && (
-          <PartCompleteScreen partKey={finishedPart} progress={progress} onDone={() => setFinishedPart(null)} />
+          <PartCompleteScreen partKey={finishedPart} progress={progress} result={finishedResult} onDone={() => setFinishedPart(null)} />
         )}
        <FortunePlanContext.Provider value={plan}>
         {/* While the "Now entering" card plays, the next section is already loaded
@@ -221,6 +260,7 @@ function App() {
               onComplete={handleSectionComplete}
               onRegionChange={handleRegionChange}
               onInterestsChange={handleInterestsChange}
+              onPlayerChange={handlePlayerChange}
             />
           </ScreenCoveredContext.Provider>
         )}

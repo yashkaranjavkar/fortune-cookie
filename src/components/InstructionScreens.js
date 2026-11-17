@@ -68,7 +68,7 @@ export function ObjectiveScreen({ onNext, onBack, stepIndex, totalSteps }) {
         <img src={sabotagedCookie} alt="A fortune cookie broken open with a warning-red fortune inside" className="obj-art" />
         <div className="obj-text">
           <p className="obj-lead">
-            Your factory has been sabotaged &mdash; some fortune cookies were doped with <strong>malicious fortunes</strong>.
+            Your factory has been sabotaged &mdash; someone slipped <strong>faulty fortunes</strong>, with fake or out-of-place links, into the cookies.
           </p>
 
           <ol className="obj-steps">
@@ -79,7 +79,7 @@ export function ObjectiveScreen({ onNext, onBack, stepIndex, totalSteps }) {
               </span>
               <span className="obj-step-text">
                 <span className="obj-step-title">Inspect</span>
-                <span className="obj-step-desc">Check today's samples for doped fortunes</span>
+                <span className="obj-step-desc">Check today's samples for faulty fortunes</span>
               </span>
             </li>
             <li className="obj-step">
@@ -155,7 +155,7 @@ export function EventScreen({ onNext, onBack, stepIndex, totalSteps }) {
         </div>
       </div>
 
-      <p className="evt-task">At the start, 4 samples will be placed in front of you &mdash; spot the <strong>doped fortune(s)</strong>.</p>
+      <p className="evt-task">At the start, 4 samples will be placed in front of you &mdash; spot the <strong>faulty fortune(s)</strong>.</p>
     </InstructionLayout>
   );
 }
@@ -167,13 +167,13 @@ export function HowToInteractScreen({ onNext, onBack, stepIndex, totalSteps }) {
       <div className="how-to-grid">
         <div className="instruction-step">
           <img src={step2} alt="Dome Lifting" />
-          <p>Each fortune cookie sits under a food dome. Hover over the dome to lift it.</p>
+          <p>Each fortune cookie sits under a food dome. Hover over the dome (or tap it) to lift it.</p>
           <span className="step-num">(i)</span>
         </div>
 
         <div className="instruction-step">
           <img src={step3} alt="Fortune Open" />
-          <p>Keep hovering and the cookie cracks open to show the fortune inside.</p>
+          <p>The cookie cracks open to show the fortune inside.</p>
           <span className="step-num">(ii)</span>
         </div>
       </div>
@@ -191,7 +191,10 @@ export function SortingIntroScreen({ onNext, onBack, stepIndex, totalSteps }) {
       <div className="sorting-content">
         <TimerDomeScene label={<>10 sec timer<br />to verify and sort</>} value="10" compact />
 
-        <p className="sf-lead">Drag each fortune into the tray that matches your decision.</p>
+        <p className="sf-lead">
+          Drag each fortune into the tray that matches your decision &mdash; or press
+          <kbd className="sf-key">&larr;</kbd> for Faulty, <kbd className="sf-key">&rarr;</kbd> for Approved.
+        </p>
 
         <div className="sf-trays">
           <div className="sf-tray-col">

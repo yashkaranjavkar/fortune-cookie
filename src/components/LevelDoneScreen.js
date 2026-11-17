@@ -3,6 +3,7 @@ import { useCurrency } from '../utils/currency';
 import { playSound } from '../sounds';
 import { track } from '../analytics';
 import { useMascotTrigger } from '../config/mascotTriggers';
+import { useFortunePlan } from '../utils/fortunePlan';
 import { StoryScreen, SEAL_ICONS } from './FactoryFront';
 import './LevelDoneScreen.css';
 
@@ -15,7 +16,22 @@ const StarIcon = ({ size }) => (
 // The wisecrack kit's "Level done" panel (preview/Panels.html): a plum name plaque on a
 // golden biscuit frame, a star row, the batch just finished, and how it went - shown
 // once per level instead of the old generic medal screen.
-export default function LevelDoneScreen({ batchName, sorted, total, incentive, onReplay, onNext }) {
+//   maxIncentive: the most this round could have paid - the stars are the share earned
+//   (3 from 80%, 2 from 40%, 1 for anything above nothing, none otherwise)
+export default function LevelDoneScreen({ batchName, sorted, total, incentive, maxIncentive: maxFromTrays, onReplay, onNext, nextLabel = 'Next level' }) {
+  // The most the batch could have paid, from the fortunes actually dealt (a faulty one is
+  // worth a sort + a mark, a valid one a sort) - not from where the player put them,
+  // which made sending everything to Approved look like a perfect score
+  const plan = useFortunePlan();
+  const dealt = plan && plan.level && plan.level.length ? plan.level.slice(0, total || plan.level.length) : null;
+  const maxIncentive = dealt ? dealt.reduce((n, f) => n + (f.isPhishy ? 2000 : 1000), 0) : maxFromTrays;
+  const share = maxIncentive > 0 ? incentive / maxIncentive : (incentive > 0 ? 1 : 0);
+  // kept on the plan for the "Part complete" card, which shows what the line earned
+  useEffect(() => {
+    if (plan && plan.results) plan.results.level = { incentive, maxIncentive, sorted, total };
+  }, []); // eslint-disable-line
+  const stars = incentive <= 0 || sorted === 0 ? 0 : share >= 0.8 ? 3 : share >= 0.4 ? 2 : 1;
+  const praise = ['Batch closed, Inspector.', 'Room to improve, Inspector.', 'Good work, Inspector!', 'Great job, Inspector!'][stars];
   const currency = useCurrency();
   const fireMascot = useMascotTrigger();
 
@@ -23,24 +39,25 @@ export default function LevelDoneScreen({ batchName, sorted, total, incentive, o
     playSound('star-earn');
     playSound('level-done');
     fireMascot('levelComplete');
-    track('level_complete', { batch: batchName, sorted, total, incentive });
+    track('level_complete', { batch: batchName, sorted, total, incentive, stars });
   }, []);
 
   return (
     <StoryScreen
       kicker="Level done"
       title={batchName}
-      subtitle="Great job, Inspector!"
+      subtitle={praise}
       icon={SEAL_ICONS.star}
       centered
-      onReplay={() => { track('level_replay', { batch: batchName }); onReplay(); }}
+      onReplay={onReplay ? () => { track('level_replay', { batch: batchName }); onReplay(); } : undefined}
       onNext={onNext}
-      nextLabel="Next level"
+      nextLabel={nextLabel}
     >
-      <div className="ld-stars">
-        <StarIcon size={44} />
-        <StarIcon size={58} />
-        <StarIcon size={44} />
+      <div className="ld-stars" aria-label={`${stars} of 3 stars`}>
+        {/* earned left to right; the rest stay faint */}
+        {[44, 58, 44].map((size, i) => (
+          <span key={i} style={{ opacity: i < stars ? 1 : 0.22, filter: i < stars ? 'none' : 'grayscale(1)' }}><StarIcon size={size} /></span>
+        ))}
       </div>
 
       <div className="ld-stats">
@@ -53,6 +70,7 @@ export default function LevelDoneScreen({ batchName, sorted, total, incentive, o
           <span className={`ld-stat-value ${incentive < 0 ? 'lost' : 'earned'}`}>
             {incentive < 0 ? '−' : '+'} {currency}{Math.abs(incentive)}
           </span>
+          {maxIncentive > 0 && <span className="ld-stat-label">out of {currency}{maxIncentive}</span>}
         </div>
       </div>
     </StoryScreen>

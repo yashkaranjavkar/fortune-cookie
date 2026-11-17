@@ -590,8 +590,24 @@ body {
   position: fixed;
   top: 0; left: 0; width: 100vw; height: 100vh;
   background: rgba(0, 0, 0, 0.95);
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  display: flex; flex-direction: column; align-items: center;
   z-index: 100; padding: 20px; overflow-y: auto;
+  /* the padding is part of the 100vh, so the screen is never taller than the window */
+  box-sizing: border-box;
+}
+/* Centred when there's room; in a short window the list starts at the top and the
+   screen scrolls, so the Next button can always be reached (nothing is squashed) */
+.fortune-selection-screen > * { flex-shrink: 0; }
+.fortune-selection-screen > :first-child { margin-top: auto; }
+.fortune-selection-screen > :last-child { margin-bottom: auto; }
+/* short windows: tighter spacing, so four fortunes and Next fit without scrolling */
+@media (max-height: 700px) {
+  .fortune-selection-screen { padding: 12px 20px; }
+  .fortune-selection-screen .fortune-header { margin-bottom: 14px; padding: 8px 24px !important; }
+  .fortune-selection-screen .fortune-list { gap: 10px; }
+  .fortune-selection-screen .fortune-cookie { height: 60px; }
+  .fortune-selection-screen .fortune-paper { padding: 9px 22px; font-size: 16px; line-height: 1.45; }
+  .app .fortune-selection-screen .next-btn { margin-top: 14px; }
 }
 
 .fortune-header {
@@ -2040,6 +2056,7 @@ body {
   font-size: 16px; font-weight: bold;
 }
 .legend-text.wrong, .legend-text.missed { color: var(--error); }
+.legend-text.partial { color: #8A5A0E; } /* a sorting slip the player caught themselves */
 
 .legend-subtext {
   color: #aaa;
@@ -2055,7 +2072,7 @@ body {
   margin-top: 10px;
 }
 .legend-amount-correct { color: var(--green-base); }
-.legend-amount-partial { color: #aaa; }
+.legend-amount-partial, .legend-amount-cleared { color: #aaa; }
 .legend-amount-wrong { color: var(--error); }
 
 /* Next Button - smaller and to the right */
@@ -3636,4 +3653,9 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .fortune-row .fortune-paper { transition: none; }
   .fortune-row:hover .fortune-paper:not(.hidden) { translate: none; }
+}
+
+/* Narrow windows: the tray test's instruction bar stops short of the sound button */
+@media (max-width: 1150px) {
+  .fortune-selection-screen .fortune-header { max-width: calc(100vw - 190px) !important; }
 }

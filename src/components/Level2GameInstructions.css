@@ -32,6 +32,27 @@
    only ever one faulty-box and nothing needs to follow it). */
 .l2-content-area .faulty-box { margin-bottom: 16px; }
 
+/* ValidVsFaultyTwoScreen: three examples stacked, each with a one-line "why" under it */
+.l2-examples { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.l2-examples .valid-box,
+.l2-examples .faulty-box,
+.ff-ledger.ff-story .l2-examples .valid-box,
+.ff-ledger.ff-story .l2-examples .faulty-box { margin-bottom: 0; }
+/* the real link in the Valid example: green, so it doesn't read like the pink fakes */
+.l2-url-ok {
+  background: color-mix(in srgb, var(--green-light) 28%, #fff);
+  border: 1px solid var(--green-base);
+  border-radius: 3px;
+  padding: 1px 5px;
+}
+.l2-why {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
 .l2-shared-note {
   margin-top: 16px;
   font-size: 14px;
