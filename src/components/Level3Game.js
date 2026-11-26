@@ -9,6 +9,7 @@ import RulesOverlay from './RulesOverlay';
 import InvalidURLExplainer from './InvalidURLExplainer';
 import { pickFortune } from '../utils/fortunePool';
 import { useFortunePlan } from '../utils/fortunePlan';
+import { HINT_TIMER } from '../config/fortuneBlueprint';
 import { playSound } from '../sounds';
 import { useMascotTrigger } from '../config/mascotTriggers';
 import useSortingTracker from '../analytics/useSortingTracker';
@@ -125,8 +126,10 @@ export default function Level3Game({ onComplete }) {
   }, [timer]); // eslint-disable-line
 
   const openDome = (index) => {
-    setDomes(prev => prev.map((d, i) => i === index ? { ...d, status: 'open', fortune: nextFortune(prev) } : d));
-    setTimer(10);
+    const fortune = nextFortune(domes);
+    setDomes(prev => prev.map((d, i) => i === index ? { ...d, status: 'open', fortune } : d));
+    // a practice round with hints (src/utils/practice.js) gives a hinted fortune longer
+    setTimer(fortune && fortune.hint ? HINT_TIMER : 10);
     setActiveDome(index);
     playSound('dome-lift');
     fireMascot('domeRevealed');
@@ -291,7 +294,7 @@ export default function Level3Game({ onComplete }) {
                     <>
                       <img src={domeLifted} alt="Dome Lifted" className="dome-img" draggable={false} {...drag.proxyProps('.fortune-focus-slip')} />
                       {/* the fortune itself is shown big in the middle of the screen */}
-                      <FortuneFocus text={dome.fortune.text} timer={timer} dragging={dragging} handleProps={drag.handleProps} />
+                      <FortuneFocus text={dome.fortune.text} hint={dome.fortune.hint} timer={timer} dragging={dragging} handleProps={drag.handleProps} />
                       {drag.ghost(<div className="fortune-drag fortune-slip fortune-focus-slip">{dome.fortune.text}</div>, 'compact')}
                     </>
                   )}

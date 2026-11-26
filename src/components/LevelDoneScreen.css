@@ -113,3 +113,12 @@
 }
 .ld-next-btn:hover { filter: brightness(1.04); }
 .ld-next-btn:active { transform: translateY(4px); filter: brightness(0.96); box-shadow: inset 0 4px 7px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.35); }
+
+/* the practice gate's line (src/config/steps/practiceSteps.js) */
+.ld-note {
+  max-width: 440px;
+  margin: 14px auto 0;
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: center;
+}

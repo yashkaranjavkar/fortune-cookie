@@ -254,20 +254,48 @@ export function attackOf(domain, url) {
   return 'typosquatting';                                     // yamazon.com, gtitlab.com
 }
 
+// How hard a fortune is to judge, 1 (easy) to 3 (hard) - a library label (framework
+// M3), used to deal a post-test fortune as hard as the pre-test one it replaces.
+// Worked out from its type and, for a fake URL, how close the fake is to the real one;
+// a row can set its own with a 7th column (1, 2 or 3).
+//   valid, real URL, text about the site (legit_related)        1
+//   faulty for two reasons at once (sus_unrelated)               1
+//   real URL, text about something else (legit_unrelated)        2 - must read the text
+//   valid despite a fake URL, because it warns (sus_warned)      2
+//   fake URL, text about the site (sus_related) - by the fake:
+//     ip_address, combosquatting (extra words, easy to see)      1
+//     tld_swap, subdomain_spoof (the right name, wrong place)    2
+//     typosquatting, homoglyph (one letter off)                  3
+const ATTACK_DIFFICULTY = { ip_address: 1, combosquatting: 1, tld_swap: 2, subdomain_spoof: 2, typosquatting: 3, homoglyph: 3 };
+const TYPE_DIFFICULTY = { legit_related: 1, sus_unrelated: 1, legit_unrelated: 2, sus_warned: 2 };
+export function difficultyOf(type, attack) {
+  if (type === 'sus_related') return ATTACK_DIFFICULTY[attack] || 2;
+  return TYPE_DIFFICULTY[type] || 2;
+}
+
+// Where the giveaway is - what gives a faulty fortune away (framework M3 label):
+//   'url'      the link is a fake (sus_related, sus_unrelated)
+//   'context'  the link is real but has no business in that sentence (legit_unrelated)
+//   null       nothing - the fortune is valid
+const GIVEAWAY = { sus_related: 'url', sus_unrelated: 'url', legit_unrelated: 'context' };
+
 // One fortune object per row:
 //   { id, type, domain, brand, categories, textType, urlType, verdict, attack, url,
-//     text, invalidPart }
+//     text, invalidPart, difficulty, giveaway }
 // id is `<website>-<type>` (numbered when a website has several of a type) - analytics
 // records it, so keep rows in place once players have seen them. invalidPart, what the
 // player should highlight when marking a faulty fortune, is the link: either it's a
 // fake, or it has no business in that sentence.
 const seen = {};
-export const FORTUNE_POOL = ROWS.map(([domain, textType, urlType, verdict, url, template]) => {
+export const FORTUNE_POOL = ROWS.map(([domain, textType, urlType, verdict, url, template, difficulty]) => {
   const type = TYPE_OF[`${textType}|${urlType}`] || `${textType}|${urlType}`;
   const base = `${domain.split('.').slice(0, -1).join('-')}-${SHORT[type] || 'xx'}`;
   seen[base] = (seen[base] || 0) + 1;
   const site = FORTUNE_DOMAINS[domain] || {};
+  const attack = urlType === 'suspicious' ? attackOf(domain, url) : undefined;
   return {
+    difficulty: [1, 2, 3].includes(difficulty) ? difficulty : difficultyOf(type, attack),
+    giveaway: GIVEAWAY[type] || null,
     id: seen[base] > 1 ? `${base}-${seen[base]}` : base,
     type,
     domain,
@@ -276,7 +304,7 @@ export const FORTUNE_POOL = ROWS.map(([domain, textType, urlType, verdict, url, 
     textType,
     urlType,
     verdict,
-    attack: urlType === 'suspicious' ? attackOf(domain, url) : undefined,
+    attack,
     url,
     text: template.replace('{url}', url),
     invalidPart: verdict === 'faulty' ? url : undefined,

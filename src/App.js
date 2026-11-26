@@ -18,6 +18,7 @@ import { initAnalytics, setContext, track, enterScreen, startGameClock } from '.
 import { useCursorVeil } from './utils/cursor';
 import { ScreenCoveredContext } from './utils/screenCover';
 import { FortunePlanContext, buildPartPlan, planSummary } from './utils/fortunePlan';
+import { getProfile, recordSeen } from './utils/playerProfile';
 import { loadProgress, markPartComplete, rememberRegion, rememberInterests, rememberPlayer, clearResume, hasTakenPretest, startAttempt } from './utils/progress';
 import BackendStatusBanner from './components/BackendStatusBanner';
 import { ANALYTICS } from './config/analytics';
@@ -84,7 +85,10 @@ function App() {
   const plan = useMemo(() => {
     if (!partKey || awaitingPicks) return null;
     const planPart = partKey === 'flow' ? 'part1' : partKey;
-    const built = buildPartPlan(planPart, { interests });
+    // fortunes this player was dealt in earlier sessions are dealt again only if the
+    // pool runs out of new ones (framework M4: same blueprint, new fortunes)
+    const { seen } = getProfile(playerId || null);
+    const built = buildPartPlan(planPart, { interests, seen });
     built.player = playerId || null;
     // this player already took this part's pre-test (a replay): skip the Training trays
     built.skipPretest = Boolean(playerId) && hasTakenPretest(planPart, playerId);
@@ -93,6 +97,10 @@ function App() {
   useEffect(() => {
     if (!plan) return;
     plan.attempt = startAttempt(plan.part, plan.player);
+    // what this attempt will show (not a skipped pre-test)
+    recordSeen(plan.player, [
+      ...(plan.skipPretest ? [] : plan.pretest.flat(2)), ...plan.posttest.flat(2), ...plan.level,
+    ].map(f => f.id));
     track('fortune_plan_built', planSummary(plan));
     track('part_attempt', { part: plan.part, attempt: plan.attempt, pretest_skipped: plan.skipPretest, player_known: Boolean(plan.player) });
   }, [plan]); // eslint-disable-line
@@ -126,6 +134,11 @@ function App() {
       posttest_accuracy: post ? post.accuracy : null,
       pretest_balanced_accuracy: pre ? pre.balancedAccuracy : null,
       posttest_balanced_accuracy: post ? post.balancedAccuracy : null,
+      // framework M5/M7: the skills before and after, and the change between them
+      pretest_skills: pre ? pre.skills : null,
+      posttest_skills: post ? post.skills : null,
+      skill_change: post && post.comparison ? post.comparison.skill_change : null,
+      normalised_gain: post && post.comparison ? post.comparison.normalised_gain : null,
     });
     setProgress(p => markPartComplete(p, partKey, score));
     const line = plan && plan.results.level; // what the level round paid (LevelDoneScreen)

@@ -19,6 +19,7 @@ import {
   InvalidURLSequenceTwo
 } from '../../components/Level2GameInstructions';
 import { walkStep, roomIntroStep } from './transitionSteps';
+import { practiceReturnSteps, firstRoundOnly, recordGate, levelDoneGate } from './practiceSteps';
 
 // Level 2's screen order: rules -> 5-cookie sorting game -> mark -> inspect -> results.
 // Reorder, insert, or remove entries here to change the flow - nothing else references
@@ -39,6 +40,9 @@ export const LEVEL2_STEPS = [
     blurb: 'Farewell party order: 500 cookies. Spot the faulty fortunes in these 5 samples.',
     duration: 4600,
   }),
+
+  // practice round 2 only: back to the line (src/config/steps/practiceSteps.js)
+  ...practiceReturnSteps('line1'),
 
   {
     key: 'game',
@@ -64,6 +68,7 @@ export const LEVEL2_STEPS = [
 
   {
     key: 'thirtySeconds',
+    skip: firstRoundOnly, // seen in round 1
     render: (ctx, nav) => (
       <ThirtySecondsScreen
         faultyCount={ctx.faultyItems.length}
@@ -76,7 +81,7 @@ export const LEVEL2_STEPS = [
     )
   },
 
-  { key: 'paymentInspection', render: (ctx, nav) => <PaymentInspectionScreen onNext={nav.next} /> },
+  { key: 'paymentInspection', skip: firstRoundOnly, render: (ctx, nav) => <PaymentInspectionScreen onNext={nav.next} /> },
   { key: 'startMarking', popupOverNext: true, render: (ctx, nav) => <StartMarkingScreen faultyCount={ctx.faultyItems.length} onNext={nav.next} /> },
 
   {
@@ -115,24 +120,29 @@ export const LEVEL2_STEPS = [
         markedFortunes={ctx.markedFortunes}
         approvedItems={ctx.approvedItems}
         total={5} /* fortunes dealt (Level2Game TOTAL): unsorted ones are charged as spoilt */
-        onNext={(finalSortingScore) => { ctx.setSortingScore(finalSortingScore); nav.next(); }}
+        onNext={(finalSortingScore) => { ctx.setSortingScore(finalSortingScore); recordGate(ctx, 5); nav.next(); }}
       />
     )
   },
 
   {
     key: 'levelDone',
-    render: (ctx, nav) => (
-      <LevelDoneScreen
-        batchName="Farewell Party batch"
-        sorted={ctx.faultyItems.length + ctx.approvedItems.length}
-        total={5}
-        incentive={ctx.sortingScore + ctx.inspectionScore}
-        maxIncentive={(ctx.faultyItems.length + ctx.approvedItems.length + ctx.faultyItems.length) * 1000}
-        /* no Replay: it dealt the same five fortunes again, so a second go scored on memory */
-        onNext={ctx.onComplete}
-        nextLabel="Next"
-      />
-    )
+    // after the practice gate: on to the final trays, or (not yet ready) one more round
+    render: (ctx, nav) => {
+      const done = levelDoneGate(ctx, nav);
+      return (
+        <LevelDoneScreen
+          batchName="Farewell Party batch"
+          sorted={ctx.faultyItems.length + ctx.approvedItems.length}
+          total={5}
+          incentive={ctx.sortingScore + ctx.inspectionScore}
+          maxIncentive={(ctx.faultyItems.length + ctx.approvedItems.length + ctx.faultyItems.length) * 1000}
+          /* no Replay: it dealt the same five fortunes again, so a second go scored on memory */
+          note={done.note}
+          onNext={done.onNext}
+          nextLabel={done.nextLabel}
+        />
+      );
+    }
   },
 ];

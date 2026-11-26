@@ -18,7 +18,8 @@ const StarIcon = ({ size }) => (
 // once per level instead of the old generic medal screen.
 //   maxIncentive: the most this round could have paid - the stars are the share earned
 //   (3 from 80%, 2 from 40%, 1 for anything above nothing, none otherwise)
-export default function LevelDoneScreen({ batchName, sorted, total, incentive, maxIncentive: maxFromTrays, onReplay, onNext, nextLabel = 'Next level' }) {
+//   note: a line under the stats (the practice gate's - src/config/steps/practiceSteps.js)
+export default function LevelDoneScreen({ batchName, sorted, total, incentive, maxIncentive: maxFromTrays, note, onReplay, onNext, nextLabel = 'Next level' }) {
   // The most the batch could have paid, from the fortunes actually dealt (a faulty one is
   // worth a sort + a mark, a valid one a sort) - not from where the player put them,
   // which made sending everything to Approved look like a perfect score
@@ -73,6 +74,7 @@ export default function LevelDoneScreen({ batchName, sorted, total, incentive, m
           {maxIncentive > 0 && <span className="ld-stat-label">out of {currency}{maxIncentive}</span>}
         </div>
       </div>
+      {note && <p className="ld-note">{note}</p>}
     </StoryScreen>
   );
 }

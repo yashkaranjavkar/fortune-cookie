@@ -5,6 +5,11 @@ import { markPretestTaken } from '../utils/progress';
 import FortuneSelectionScreen from '../components/FortuneSelectionScreen';
 import { track } from '../analytics';
 import { useFortunePlan, buildPartPlan, gradeBunch, recordTestResult, bunchAsk } from '../utils/fortunePlan';
+import { compareTests } from '../utils/skillScoring';
+import { recordProfileTest, lastPretest } from '../utils/playerProfile';
+
+// a test saved in the profile, in the shape compareTests reads
+const toResult = (saved) => (saved ? { skills: saved.skills, balancedAccuracy: saved.balanced_accuracy } : null);
 
 // share of correct answers per fortune type / URL attack / text type / URL type /
 // website / familiarity, for the summary event
@@ -49,7 +54,7 @@ export default function TraySortingSection({ onComplete, test = 'pretest' }) {
   // the bunch on screen: the tray's first opened bunch gets its first set of fortunes,
   // the second its second, whichever cookie bunch the player clicked
   const fortunes = trays[trayIndex][Math.max(0, brokenBunches.length - 1)] || [];
-  // what this bunch asks for - most bunches the faulty fortunes, one the valid ones
+  // what this bunch asks for - the faulty fortunes or the valid ones, one of each per tray
   // (PART_BLUEPRINTS[part].test.asks, in the order the bunches are opened)
   const ask = bunchAsk(plan, trayIndex * BUNCHES_PER_TRAY + Math.max(0, brokenBunches.length - 1));
 
@@ -63,9 +68,21 @@ export default function TraySortingSection({ onComplete, test = 'pretest' }) {
       setBrokenBunches([]);
       setGamePhase('selection');
     } else {
+      // compared with this attempt's pre-test, or - a replay that skipped it - the
+      // player's last pre-test of this part (read before this test is added)
+      const before = test === 'posttest'
+        ? (plan.results.pretest || toResult(lastPretest(plan.player, plan.part)))
+        : null;
       const result = recordTestResult(plan, test, rows.current);
       // a later start of this part skips its pre-test (progress.js)
       if (test === 'pretest' && plan.part) markPretestTaken(plan.part, plan.player);
+      // pooled into the player's profile (playerProfile.js)
+      const profile = recordProfileTest(plan.player, {
+        part: plan.part, test, piles: result.piles, skills: result.skills,
+        balancedAccuracy: result.balancedAccuracy, interests: plan.interests,
+      });
+      const comparison = compareTests(before, result);
+      if (comparison) result.comparison = comparison;
       track('tray_test_complete', {
         test,
         part: plan.part,
@@ -81,6 +98,16 @@ export default function TraySortingSection({ onComplete, test = 'pretest' }) {
         by_domain: breakdown(rows.current, 'domain'),
         by_familiarity: breakdown(rows.current, 'familiarity'),
         by_ask: breakdown(rows.current, 'ask'),
+        // framework M5: the three skills from this test alone, and its piles
+        skills: result.skills,
+        piles: result.piles,
+        // post-test only: the change from the pre-test
+        skill_change: comparison ? comparison.skill_change : null,
+        normalised_gain: comparison ? comparison.normalised_gain : null,
+        // the player's profile after this test (all their tests pooled)
+        profile_skills: profile.skills,
+        weakest_skill: profile.weakest,
+        tests_pooled: profile.tests.length,
       });
       onComplete();
     }
