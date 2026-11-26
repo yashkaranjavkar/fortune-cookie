@@ -18,6 +18,7 @@ import { initAnalytics, setContext, track, enterScreen, startGameClock } from '.
 import { useCursorVeil } from './utils/cursor';
 import { ScreenCoveredContext } from './utils/screenCover';
 import { FortunePlanContext, buildPartPlan, planSummary } from './utils/fortunePlan';
+import { countryByName } from './data/countries';
 import { loadProgress, markPartComplete, rememberRegion, rememberInterests, rememberPlayer, clearResume, hasTakenPretest, startAttempt } from './utils/progress';
 import BackendStatusBanner from './components/BackendStatusBanner';
 import { ANALYTICS } from './config/analytics';
@@ -84,12 +85,13 @@ function App() {
   const plan = useMemo(() => {
     if (!partKey || awaitingPicks) return null;
     const planPart = partKey === 'flow' ? 'part1' : partKey;
-    const built = buildPartPlan(planPart, { interests });
+    const country = (countryByName(region) || {}).code || null;
+    const built = buildPartPlan(planPart, { interests, country });
     built.player = playerId || null;
     // this player already took this part's pre-test (a replay): skip the Training trays
     built.skipPretest = Boolean(playerId) && hasTakenPretest(planPart, playerId);
     return built;
-  }, [partKey, run, awaitingPicks, interests]); // eslint-disable-line
+  }, [partKey, run, awaitingPicks, interests, region]); // eslint-disable-line
   useEffect(() => {
     if (!plan) return;
     plan.attempt = startAttempt(plan.part, plan.player);

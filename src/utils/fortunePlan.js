@@ -242,11 +242,14 @@ export function tally(fortunes) {
 // A full plan for one part (see the top of this file).
 //   interests: the categories the player picked on "What do you use the internet for
 //              most?" - websites in them are dealt first
-export function buildPartPlan(partKey, { pool = FORTUNE_POOL, random = Math.random, interests = [] } = {}) {
+//   country:   the player's country code ('IN'). A generated website lists the
+//              countries whose top-100 it is in; it's only familiar in those.
+export function buildPartPlan(partKey, { pool = FORTUNE_POOL, random = Math.random, interests = [], country = null } = {}) {
   const blueprint = PART_BLUEPRINTS[partKey] || PART_BLUEPRINTS.part1;
   const usable = pool.filter(f => FORTUNE_TYPES[f.type]);
   const picked = new Set(interests || []);
-  const isFamiliar = (f) => (f.categories || []).some(c => picked.has(c));
+  const inCountry = (f) => !country || !Array.isArray(f.countries) || f.countries.includes(country);
+  const isFamiliar = (f) => (f.categories || []).some(c => picked.has(c)) && inCountry(f);
 
   let best = null;
   for (let i = 0; i < DEALS_TRIED; i++) {
@@ -267,6 +270,7 @@ export function buildPartPlan(partKey, { pool = FORTUNE_POOL, random = Math.rand
     part: partKey,
     types: blueprint.types,
     interests: [...picked],
+    country,
     familiarDomains: [...new Set(usable.filter(isFamiliar).map(domainOf))],
     pretest: toTrays(best.pre),
     posttest: toTrays(best.post),
@@ -308,6 +312,7 @@ export function planSummary(plan) {
     fortunes,
     part: plan.part,
     interests: plan.interests,
+    country: plan.country || null,
     familiar_domains: plan.familiarDomains,
     pretest: ids(plan.pretest),
     posttest: ids(plan.posttest),

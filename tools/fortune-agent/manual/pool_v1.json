@@ -1,0 +1,685 @@
+{
+  "_about": "Hand-written web info and fortune texts for the 20 websites of the game's fortune pool (used with --manual). Templates are per fortune type; {url} is where the generator puts the link. Web info is written from general knowledge, not a web search.",
+  "amazon.in": {
+    "webInfo": {
+      "brand": "Amazon",
+      "summary": "Amazon's Indian online store for almost everything, with Prime delivery and festival sales.",
+      "mainActions": [
+        "shop for electronics and household items",
+        "track an order",
+        "shop festival sales",
+        "return an item"
+      ],
+      "notOffered": [
+        "renew a passport",
+        "take live guitar lessons",
+        "book a doctor's visit"
+      ]
+    },
+    "templates": {
+      "legit_related": [
+        "A parcel full of good news is heading your way; track your order any time at {url}. 📦✨"
+      ],
+      "sus_related": [
+        "Your wishlist is about to shrink beautifully, with the festival sale deals waiting for you at {url}. 🛍️🎊"
+      ],
+      "legit_unrelated": [
+        "Your next passport stamp is closer than you think once you renew your passport at {url}. 🛂🌍"
+      ],
+      "sus_unrelated": [
+        "Your guitar will sing by spring when you join the live weekly lessons at {url}. 🎸🎶"
+      ],
+      "sus_warned": [
+        "Fortune smiles on the careful shopper; never update your card details at {url}, for it only pretends to be Amazon. 💳⚠️"
+      ]
+    }
+  },
+  "flipkart.com": {
+    "webInfo": {
+      "brand": "Flipkart",
+      "summary": "India's large online marketplace for electronics, fashion, groceries and home goods, known for its Big Billion Days sale.",
+      "mainActions": [
+        "buy phones and electronics",
+        "shop sales like Big Billion Days",
+        "track an order",
+        "return or exchange an item"
+      ],
+      "notOffered": [
+        "file an income tax return",
+        "stream live cricket",
+        "book a doctor's appointment",
+        "apply for a passport",
+        "open a fixed deposit"
+      ]
+    },
+    "templates": {
+      "legit_related": [
+        "Good things are already on their way to you; track every one of them at {url}. 📦✨"
+      ],
+      "sus_related": [
+        "The Big Billion bargain you've been waiting for is one tap away at {url}. 🛒🎉"
+      ],
+      "legit_unrelated": [
+        "A smooth year awaits once you file your income tax return at {url}. 🧾🌟"
+      ],
+      "sus_unrelated": [
+        "Tonight's cricket match will feel like a front-row seat when you stream it live on {url}. 🏏📺"
+      ],
+      "sus_warned": [
+        "Fortune favours the careful shopper; never sign in to claim a mega sale voucher at {url}, as it only pretends to be your favourite store. 🛍️⚠️"
+      ]
+    }
+  },
+  "blinkit.com": {
+    "webInfo": {
+      "brand": "Blinkit",
+      "summary": "Indian quick-commerce app delivering groceries and daily essentials in minutes.",
+      "mainActions": [
+        "order groceries",
+        "get snacks delivered in minutes",
+        "buy household essentials"
+      ],
+      "notOffered": [
+        "apply for a home loan",
+        "book a flight",
+        "file taxes"
+      ]
+    },
+    "templates": {
+      "legit_related": [
+        "Milk, bread and a little joy will reach your doorstep in minutes when you order from {url}. 🥛🛵"
+      ],
+      "sus_related": [
+        "Tonight's party snacks are just ten minutes away when you fill your cart at {url}. 🍿🎉"
+      ],
+      "legit_unrelated": [
+        "Your dream home will feel within reach once you apply for a home loan at {url}. 🏠🔑"
+      ],
+      "sus_unrelated": [
+        "Your mountain getaway begins the moment you book your flight to Manali at {url}. ✈️🏔️"
+      ],
+      "sus_warned": [
+        "A wise cook never pays a surprise delivery charge at {url}, as it only dresses up as your grocery app. 🛒⚠️"
+      ]
+    }
+  },
+  "swiggy.com": {
+    "webInfo": {
+      "brand": "Swiggy",
+      "summary": "Indian food and grocery delivery app, with Instamart for quick groceries and Dineout for table bookings.",
+      "mainActions": [
+        "order food from restaurants",
+        "get groceries delivered in minutes",
+        "book a restaurant table",
+        "track a delivery"
+      ],
+      "notOffered": [
+        "apply for a job",
+        "learn a new language",
+        "buy a laptop on EMI",
+        "pay electricity bills",
+        "stream movies"
+      ]
+    },
+    "templates": {
+      "legit_related": [
+        "A warm, delicious dinner is closer than you think; order it in minutes on {url}. 🍛🛵"
+      ],
+      "sus_related": [
+        "Your midnight biryani craving will be answered instantly at {url}. 🌙🍗"
+      ],
+      "legit_unrelated": [
+        "Your career is about to take off; upload your résumé and apply for your dream job at {url}. 💼🚀"
+      ],
+      "sus_unrelated": [
+        "Learn a new language in thirty days with daily lessons waiting for you at {url}. 🗣️📚"
+      ],
+      "sus_warned": [
+        "A wise diner never enters their UPI PIN for a refund on {url}, a link that only pretends to be your food app. 🍽️⚠️"
+      ]
+    }
+  },
+  "instagram.com": {
+    "webInfo": {
+      "brand": "Instagram",
+      "summary": "Photo and short-video social network for posts, reels, stories and messages.",
+      "mainActions": [
+        "post photos and reels",
+        "share stories",
+        "follow creators",
+        "send messages"
+      ],
+      "notOffered": [
+        "pay electricity bills",
+        "book train tickets",
+        "order medicines"
+      ]
+    },
+    "templates": {
+      "legit_related": [
+        "Your best moments deserve an audience; share today's sunset as a reel on {url}. 🌅📸"
+      ],
+      "sus_related": [
+        "Your creative spark will win a thousand new followers once you post your story on {url}. ✨📱"
+      ],
+      "legit_unrelated": [
+        "Your monthly worries will melt away once you pay your electricity bill on {url}. 💡🧾"
+      ],
+      "sus_unrelated": [
+        "Your next journey home will be smooth when you book your train tickets on {url}. 🚆🎒"
+      ],
+      "sus_warned": [
+        "Protect your profile and never enter your login on {url}, a look-alike that only pretends to be Instagram. 📸⚠️"
+      ]
+    }
+  },
+  "facebook.com": {
+    "webInfo": {
+      "brand": "Facebook",
+      "summary": "Social network for staying in touch with friends, groups, events and Marketplace.",
+      "mainActions": [
+        "connect with friends",
+        "join groups",
+        "share updates",
+        "find local events"
+      ],
+      "notOffered": [
+        "file a GST return",
+        "order medicines",
+        "book a train"
+      ]
+    },
+    "templates": {
+      "legit_related": [
+        "Old friends are thinking of you; reconnect with them and share your news on {url}. 👋💙"
+      ],
+      "sus_related": [
+        "A community that shares your passion is waiting for you to join its group on {url}. 🤝🌟"
+      ],
+      "legit_unrelated": [
+        "Your business will run smoothly once you file this quarter's GST return at {url}. 📊🧾"
+      ],
+      "sus_unrelated": [
+        "Your health will thank you when you order this month's medicines from {url}. 💊🌿"
+      ],
+      "sus_warned": [
+        "Beware of {url}; never log in there to see who viewed your profile, as it only imitates Facebook. 🔒⚠️"
+      ]
+    }
+  },
+  "linkedin.com": {
+    "webInfo": {
+      "brand": "LinkedIn",
+      "summary": "Professional network for careers, jobs, recruiters and industry news.",
+      "mainActions": [
+        "build a professional profile",
+        "apply for jobs",
+        "connect with colleagues",
+        "message recruiters"
+      ],
+      "notOffered": [
+        "order food",
+        "stream movies",
+        "pay bills"
+      ]
+    },
+    "templates": {
+      "legit_related": [
+        "A recruiter is about to notice your hard work; polish your profile and say hello on {url}. 💼✨"
+      ],
+      "sus_related": [
+        "Your next big role is one application away; apply with a single click on {url}. 🚀📄"
+      ],
+      "legit_unrelated": [
+        "Tonight's dinner will be piping hot once you order a large pizza from {url}. 🍕🔥"
+      ],
+      "sus_unrelated": [
+        "A cosy weekend awaits when you stream the latest blockbuster movies on {url}. 🎬🍿"
+      ],
+      "sus_warned": [
+        "Guard your career; never upload your résumé or ID proofs to {url}, which only pretends to be LinkedIn. 💼⚠️"
+      ]
+    }
+  },
+  "youtube.com": {
+    "webInfo": {
+      "brand": "YouTube",
+      "summary": "Video platform for watching, sharing and creating videos, shorts and live streams.",
+      "mainActions": [
+        "watch videos",
+        "upload videos",
+        "follow creators",
+        "watch live streams"
+      ],
+      "notOffered": [
+        "pay rent",
+        "book a cab",
+        "buy groceries"
+      ]
+    },
+    "templates": {
+      "legit_related": [
+        "Inspiration is one video away; learn something new from your favourite creators on {url}. 🎥💡"
+      ],
+      "sus_related": [
+        "Your channel is ready to grow; upload your first video and watch the views roll in on {url}. 📈🎬"
+      ],
+      "legit_unrelated": [
+        "Peace of mind arrives early this month once you pay your rent through {url}. 🏠💸"
+      ],
+      "sus_unrelated": [
+        "You'll reach the airport right on time when you book a cab through {url}. 🚕⏰"
+      ],
+      "sus_warned": [
+        "Steer clear of {url}; never sign in there to claim free subscribers, as it only imitates YouTube. 🎥⚠️"
+      ]
+    }
+  },
+  "netflix.com": {
+    "webInfo": {
+      "brand": "Netflix",
+      "summary": "Subscription streaming service for films, series and documentaries.",
+      "mainActions": [
+        "stream series",
+        "watch films",
+        "manage a subscription"
+      ],
+      "notOffered": [
+        "transfer money",
+        "order groceries",
+        "book flights"
+      ]
+    },
+    "templates": {
+      "legit_related": [
+        "A gripping new series is waiting for your weekend; press play on {url}. 🍿📺"
+      ],
+      "sus_related": [
+        "Movie night is calling; your next favourite film is ready to stream on {url}. 🎬🌙"
+      ],
+      "legit_unrelated": [
+        "Money will reach your family just in time when you transfer it through {url}. 💸👪"
+      ],
+      "sus_unrelated": [
+        "Your kitchen shelves will be full by evening once you order your groceries on {url}. 🛒🥫"
+      ],
+      "sus_warned": [
+        "Never re-enter your card details on {url} to keep your plan active; it only pretends to be Netflix. 💳⚠️"
+      ]
+    }
+  },
+  "hotstar.com": {
+    "webInfo": {
+      "brand": "JioHotstar",
+      "summary": "Indian streaming service for live cricket, TV shows, movies and originals.",
+      "mainActions": [
+        "stream live cricket",
+        "watch TV serials",
+        "watch movies and web series",
+        "renew a subscription"
+      ],
+      "notOffered": [
+        "open a fixed deposit",
+        "order groceries",
+        "book train tickets",
+        "file taxes",
+        "buy medicines"
+      ]
+    },
+    "templates": {
+      "legit_related": [
+        "Every boundary and every plot twist this weekend is yours to enjoy on {url}. 🏏🍿"
+      ],
+      "sus_related": [
+        "Your favourite series returns with a free premium month waiting at {url}. 🎬🎁"
+      ],
+      "legit_unrelated": [
+        "Your savings will grow steadily once you open a fixed deposit at {url}. 💰📈"
+      ],
+      "sus_unrelated": [
+        "Fresh vegetables will reach your door in ten minutes when you order them on {url}. 🥦🛵"
+      ],
+      "sus_warned": [
+        "Guard your evenings well; never renew your subscription at {url}, a copycat dressed up as your streaming app. 📺⚠️"
+      ]
+    }
+  },
+  "spotify.com": {
+    "webInfo": {
+      "brand": "Spotify",
+      "summary": "Music and podcast streaming service.",
+      "mainActions": [
+        "play music",
+        "listen to podcasts",
+        "make playlists"
+      ],
+      "notOffered": [
+        "book a hotel",
+        "apply for a credit card",
+        "order food"
+      ]
+    },
+    "templates": {
+      "legit_related": [
+        "Your mood will lift with every beat; play the playlist made just for you on {url}. 🎧🎶"
+      ],
+      "sus_related": [
+        "A podcast with exactly the advice you need is waiting for you on {url}. 🎙️💡"
+      ],
+      "legit_unrelated": [
+        "Your seaside holiday is set once you book a hotel room by the beach on {url}. 🏖️🏨"
+      ],
+      "sus_unrelated": [
+        "Good credit will open many doors once you apply for a new credit card on {url}. 💳🚪"
+      ],
+      "sus_warned": [
+        "Keep the music playing safely and never claim a free Premium year at {url}, a copycat of Spotify. 🎧⚠️"
+      ]
+    }
+  },
+  "paytm.com": {
+    "webInfo": {
+      "brand": "Paytm",
+      "summary": "Indian payments app for UPI transfers, mobile recharges, bill payments, FASTag and ticket bookings.",
+      "mainActions": [
+        "send money by UPI",
+        "recharge a mobile",
+        "pay electricity and gas bills",
+        "book movie and train tickets"
+      ],
+      "notOffered": [
+        "take painting classes",
+        "follow a yoga plan",
+        "stream TV shows",
+        "order restaurant food",
+        "apply for a job"
+      ]
+    },
+    "templates": {
+      "legit_related": [
+        "Small payments bring big peace of mind; recharge, pay bills and send money from {url}. 💸📱"
+      ],
+      "sus_related": [
+        "Keep your wallet running smoothly by completing your quick KYC update at {url}. 💳✅"
+      ],
+      "legit_unrelated": [
+        "Your inner artist awakens when you join online watercolour painting classes at {url}. 🎨🖌️"
+      ],
+      "sus_unrelated": [
+        "A healthier you begins with the free yoga plans waiting at {url}. 🧘🌿"
+      ],
+      "sus_warned": [
+        "A prudent heart never resets its wallet PIN at {url}, for it only borrows your payment app's name. 🔐⚠️"
+      ]
+    }
+  },
+  "office.com": {
+    "webInfo": {
+      "brand": "Microsoft 365",
+      "summary": "Microsoft's online home for Word, Excel, PowerPoint, Outlook, Teams and OneDrive.",
+      "mainActions": [
+        "write documents in Word",
+        "work on spreadsheets in Excel",
+        "share slides",
+        "store files in OneDrive"
+      ],
+      "notOffered": [
+        "book cinema seats",
+        "order lunch",
+        "pay a traffic fine"
+      ]
+    },
+    "templates": {
+      "legit_related": [
+        "Your report will come together beautifully when you open Word and Excel on {url}. 📊📝"
+      ],
+      "sus_related": [
+        "Your team's best ideas will shine once you share the slides on {url} before the meeting. 💼✨"
+      ],
+      "legit_unrelated": [
+        "Your evening plans are sorted once you book two cinema seats on {url}. 🎟️🍿"
+      ],
+      "sus_unrelated": [
+        "A delicious lunch will brighten your workday when you order biryani from {url}. 🍛😋"
+      ],
+      "sus_warned": [
+        "Protect your work account; never type your office password into {url}, which only imitates Microsoft 365. 🔐⚠️"
+      ]
+    }
+  },
+  "google.com": {
+    "webInfo": {
+      "brand": "Google",
+      "summary": "The world's most used web search engine.",
+      "mainActions": [
+        "search the web",
+        "find answers",
+        "look up places"
+      ],
+      "notOffered": [
+        "buy furniture",
+        "book a car service",
+        "order flowers"
+      ]
+    },
+    "templates": {
+      "legit_related": [
+        "Every answer you seek today is just one search away on {url}, so ask boldly. 🔍✨"
+      ],
+      "sus_related": [
+        "The perfect recipe for tonight's dinner is waiting for you to search for it on {url}. 🍝🔍"
+      ],
+      "legit_unrelated": [
+        "Your new sofa will arrive by Friday once you place the order at {url}. 🛋️🚚"
+      ],
+      "sus_unrelated": [
+        "Your car will feel brand new after a full service booked at {url}. 🚗🔧"
+      ],
+      "sus_warned": [
+        "Beware of {url}; never verify your account there, as it is only a copy of the Google sign-in page. 🔑⚠️"
+      ]
+    }
+  },
+  "chatgpt.com": {
+    "webInfo": {
+      "brand": "ChatGPT",
+      "summary": "OpenAI's AI assistant for answering questions, writing, brainstorming and coding help.",
+      "mainActions": [
+        "ask questions",
+        "draft and edit writing",
+        "brainstorm ideas",
+        "get coding help"
+      ],
+      "notOffered": [
+        "book a gas cylinder refill",
+        "order weekly groceries",
+        "open a bank account",
+        "track a courier parcel",
+        "pay a traffic fine"
+      ]
+    },
+    "templates": {
+      "legit_related": [
+        "Every question you carry today will find a thoughtful answer when you ask it at {url}. 💡🤖"
+      ],
+      "sus_related": [
+        "Your next brilliant idea will be drafted in seconds with the free assistant at {url}. ✍️🤖"
+      ],
+      "legit_unrelated": [
+        "Your gas cylinder will arrive by morning once you book a refill at {url}. 🔥🏠"
+      ],
+      "sus_unrelated": [
+        "Your weekly groceries will arrive fresh and early when you order them at {url}. 🛒🥕"
+      ],
+      "sus_warned": [
+        "Wisdom is knowing where you type; never sign in at {url}, a look-alike of your favourite AI assistant. 🤖⚠️"
+      ]
+    }
+  },
+  "github.com": {
+    "webInfo": {
+      "brand": "GitHub",
+      "summary": "Code hosting platform for repositories, pull requests and collaboration.",
+      "mainActions": [
+        "push code",
+        "review pull requests",
+        "track issues",
+        "collaborate on projects"
+      ],
+      "notOffered": [
+        "book a haircut",
+        "order flowers",
+        "buy groceries"
+      ]
+    },
+    "templates": {
+      "legit_related": [
+        "Your next pull request will be merged with praise; push your code to {url}. 🚀💻"
+      ],
+      "sus_related": [
+        "A clean commit today saves a mountain of merge conflicts tomorrow, so push it to {url}. 🧹💻"
+      ],
+      "legit_unrelated": [
+        "A fresh haircut will lift your confidence once you book a salon slot on {url}. 💇✨"
+      ],
+      "sus_unrelated": [
+        "Someone special will smile today when you order a bouquet of roses from {url}. 🌹💐"
+      ],
+      "sus_warned": [
+        "Keep your repositories safe and never paste your access tokens into {url}, an imitation of GitHub. 🔑⚠️"
+      ]
+    }
+  },
+  "whatsapp.com": {
+    "webInfo": {
+      "brand": "WhatsApp",
+      "summary": "Messaging app for chats, voice and video calls, and groups.",
+      "mainActions": [
+        "send messages",
+        "make video calls",
+        "share photos in groups"
+      ],
+      "notOffered": [
+        "book a resort",
+        "renew a driving licence",
+        "stream films"
+      ]
+    },
+    "templates": {
+      "legit_related": [
+        "A quick message to an old friend will brighten both your days, so send it on {url}. 💬😊"
+      ],
+      "sus_related": [
+        "Your family group is waiting for your holiday photos; share them on {url}. 📷💚"
+      ],
+      "legit_unrelated": [
+        "Your weekend trip will be relaxing once you book a hill-station resort on {url}. 🏞️🛏️"
+      ],
+      "sus_unrelated": [
+        "Your driving licence will be renewed in no time when you apply on {url}. 🚗📋"
+      ],
+      "sus_warned": [
+        "Never enter your six-digit verification code on {url}, as it only pretends to be WhatsApp. 💬⚠️"
+      ]
+    }
+  },
+  "outlook.com": {
+    "webInfo": {
+      "brand": "Outlook",
+      "summary": "Microsoft's email and calendar service.",
+      "mainActions": [
+        "read and send email",
+        "manage a calendar",
+        "schedule meetings"
+      ],
+      "notOffered": [
+        "buy shoes",
+        "watch live cricket",
+        "order food"
+      ]
+    },
+    "templates": {
+      "legit_related": [
+        "Good news is already sitting in your inbox; check your mail on {url}. 📬✨"
+      ],
+      "sus_related": [
+        "Your week will run like clockwork once you plan every meeting in your calendar on {url}. 📅⏰"
+      ],
+      "legit_unrelated": [
+        "Your feet will thank you when you order a pair of running shoes on {url}. 👟🏃"
+      ],
+      "sus_unrelated": [
+        "Every six will feel like a celebration when you watch the cricket match live on {url}. 🏏🎉"
+      ],
+      "sus_warned": [
+        "A careful mind never confirms a full-mailbox warning at {url}, a fake that only imitates Outlook. 📧⚠️"
+      ]
+    }
+  },
+  "wikipedia.org": {
+    "webInfo": {
+      "brand": "Wikipedia",
+      "summary": "Free online encyclopedia written by volunteers.",
+      "mainActions": [
+        "read articles",
+        "look up history and facts",
+        "learn about any topic"
+      ],
+      "notOffered": [
+        "order dinner",
+        "buy fruit",
+        "book a cab"
+      ]
+    },
+    "templates": {
+      "legit_related": [
+        "Wisdom grows one page at a time; read about the history of your hometown on {url}. 📚🌍"
+      ],
+      "sus_related": [
+        "Your curiosity about the stars will be rewarded when you read up on black holes on {url}. 🌌📖"
+      ],
+      "legit_unrelated": [
+        "Your evening will be delicious once you order paneer tikka for dinner on {url}. 🍢😋"
+      ],
+      "sus_unrelated": [
+        "Your fridge will be stocked with fresh fruit once you order a basket on {url}. 🍎🧺"
+      ],
+      "sus_warned": [
+        "Beware of {url} asking for card donations to keep the encyclopedia running; it only pretends to be Wikipedia. 📚⚠️"
+      ]
+    }
+  },
+  "duolingo.com": {
+    "webInfo": {
+      "brand": "Duolingo",
+      "summary": "Language-learning app with short daily lessons and streaks.",
+      "mainActions": [
+        "learn a language",
+        "keep a daily streak",
+        "practise speaking"
+      ],
+      "notOffered": [
+        "pay a mobile bill",
+        "buy furniture",
+        "book a hotel"
+      ]
+    },
+    "templates": {
+      "legit_related": [
+        "Your Spanish will bloom with a five-minute lesson every day on {url}. 🦉🌱"
+      ],
+      "sus_related": [
+        "Keep your streak burning bright by finishing today's lesson on {url}. 🔥🦉"
+      ],
+      "legit_unrelated": [
+        "Your phone will stay connected all month once you pay your mobile bill on {url}. 📱💡"
+      ],
+      "sus_unrelated": [
+        "Your living room will feel complete once you buy a wooden bookshelf on {url}. 📚🪵"
+      ],
+      "sus_warned": [
+        "Never pay for a lifetime deal at {url}, as it only pretends to be Duolingo. 🦉⚠️"
+      ]
+    }
+  }
+}

@@ -1,0 +1,3 @@
+anthropic>=2.14
+dnstwist>=20250130
+pytest>=8

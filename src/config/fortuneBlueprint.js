@@ -27,8 +27,8 @@ export const FORTUNE_TYPES = {
   sus_warned: { label: 'Suspicious, warned', textType: 'warning', urlType: 'suspicious', faulty: false, suspiciousUrl: true },
 };
 
-// The ways a suspicious URL imitates a real one. src/data/fortunePool.js works out
-// which one each suspicious fortune uses (attackOf).
+// The ways a suspicious URL imitates a real one. Every suspicious fortune names the
+// one it uses (tools/fortune-agent records it when it makes the link).
 export const URL_ATTACKS = {
   typosquatting: { label: 'Typosquatting', example: 'youtyube.com, netflx.com - the brand name misspelt' },
   combosquatting: { label: 'Combosquatting', example: 'amazon-gift-rewards.com - the real brand plus extra words' },
@@ -36,6 +36,7 @@ export const URL_ATTACKS = {
   tld_swap: { label: 'TLD swap', example: 'netflix.top, instagram.xyz - the right name on the wrong ending' },
   subdomain_spoof: { label: 'Subdomain spoof', example: 'amazon.com.gift-rewards.co - the brand put in front of someone else\'s domain' },
   ip_address: { label: 'IP address', example: 'http://102.145.24.3/login - a raw number instead of a name' },
+  userinfo_path: { label: 'Userinfo trick', example: 'https://amazon.com@gift-help.net/ - the real name before an "@", someone else\'s site after it' },
 };
 
 // The two parts of the game. Each part's pre-test (the Training trays) and post-test

@@ -1,4 +1,5 @@
 import domainData from './countryDomains.json';
+import categoryMap from './categoryMap.json';
 
 // The options for "What do you use the internet for most?" (player details): the
 // broad Cloudflare categories ("super categories") of the player's own country's most
@@ -8,32 +9,12 @@ import domainData from './countryDomains.json';
 export const MAX_OPTIONS = 12; // categories offered
 export const MAX_PICKS = 5;    // categories a player can choose
 
-// Radar gives each domain Cloudflare's detailed categories. This is Cloudflare's own
-// table of which broad category each belongs to, from
-// https://developers.cloudflare.com/cloudflare-one/policies/gateway/domain-categories/
-const SUPER_CATEGORIES = {
-  'Business & Economy': ['Brokerage & Investing', 'Business', 'Economy & Finance', 'Cryptocurrency', 'Personal Finance'],
-  'Education': ['Education', 'Educational Institutions', 'Reference', 'Science', 'Space & Astronomy'],
-  'Entertainment': ['Arts', 'Audio Streaming', 'Cartoons & Anime', 'Comic Books', 'Entertainment', 'Fine Art', 'Gaming',
-    'Home Video/DVD', 'Humor', 'Magazines', 'Movies', 'Music', 'News & Media', 'Paranormal', 'Radio', 'Television', 'Video Streaming'],
-  'Government & Politics': ['Charity and Non-profit', 'Government/Legal', 'Politics, Advocacy, and Government-Related'],
-  'Health': ['Health & Fitness', 'Sex Education'],
-  'Internet Communication': ['Chat', 'Forums', 'Information Security', 'Instant Messengers', 'Internet Phone & VOIP',
-    'Messaging', 'P2P', 'Personal Blogs', 'Webmail', 'Photo Sharing'],
-  'Job Search & Careers': ['Job Search & Careers'],
-  'Real Estate': ['Real Estate'],
-  'Religion': ['Religion & Spirituality'],
-  'Shopping & Auctions': ['Auctions & Marketplaces', 'Coupons', 'Ecommerce', 'Shopping'],
-  'Society & Lifestyle': ['Arts & Crafts', 'Astrology', 'Clothing', 'Dating & Relationships', 'Digital Postcards', 'Parenting',
-    'Fashion', 'Food & Drink', 'Hobbies & Interests', 'Home & Garden', 'Lifestyle', 'Pets', 'Photography',
-    'Professional Networking', 'Social Networks'],
-  'Sports': ['Sports'],
-  'Technology': ['File Sharing', 'Information Technology', 'News, Portal & Search', 'Search Engines', 'Technology',
-    'Translator', 'Artificial Intelligence', 'Remote Access', 'Shareware/Freeware'],
-  'Travel': ['Travel'],
-  'Vehicles': ['Vehicles'],
-  'Weather': ['Weather'],
-};
+// Radar gives each domain Cloudflare's detailed categories. Cloudflare's own table of
+// which broad category each belongs to (from
+// https://developers.cloudflare.com/cloudflare-one/policies/gateway/domain-categories/)
+// is kept in categoryMap.json, so the fortune generator (tools/fortune-agent) files
+// websites under the same categories the players pick from.
+const SUPER_CATEGORIES = categoryMap.superCategories;
 // Left out on purpose: the plumbing devices talk to in the background (content
 // servers, APIs, ads, trackers, login screens...), security labels, and adult or
 // questionable content - none of them is something a player "uses the internet for".
@@ -54,7 +35,8 @@ const FALLBACK = Object.keys(SUPER_CATEGORIES).slice(0, MAX_OPTIONS).map(name =>
 // googleapis.com, windowsupdate.com, ntp.org, googlevideo.com, whatsapp.net). They're
 // left out of both the category scores and the examples - "Government & Politics:
 // ntp.org" told players nothing about what they browse.
-const BACKGROUND_DOMAIN = /(^|[.-])(apis?|cdn|static|update|ntp|dns|edge|ocsp|telemetry|metrics|analytics)([.-]|$)|googleapis|googlevideo|gstatic|doubleclick|googlesyndication|googleusercontent|windowsupdate|msftconnecttest|windows\.net|microsoftonline|office\.net|live\.net|trafficmanager|akamai|cloudfront|cloudflare|fastly|amazonaws|fbcdn|whatsapp\.net|tiktokcdn|apple-dns|icloud-content|aaplimg|xboxlive|digicert|root-servers|in-addr\.arpa|cdn|ipify|ipinfo|icanhazip|akadns|ampproject|gvt\d|msedge|azureedge|edgekey|edgesuite|lencr|tiktokv|ui\.com|flipkart\.net|sharepoint|cloud\.microsoft|azure\.com|sdk|launchdarkly|msidentity|grammarly\.io/i;
+// (the pattern lives in categoryMap.json, shared with the fortune generator)
+const BACKGROUND_DOMAIN = new RegExp(categoryMap.backgroundDomain, 'i');
 export const isBackgroundDomain = (d) => BACKGROUND_DOMAIN.test(d);
 
 export function categoryOptions(countryCode) {

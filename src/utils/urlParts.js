@@ -5,6 +5,7 @@
 //   "free-amazon.com"           -> "free-amazon" | ".com"
 //   "linked.in.com"             -> "linked" | ".in" | ".com"
 //   "https://www.youtube.com/"  -> "https://" | "www" | ".youtube" | ".com" | "/"
+//   "amazon.com@gift-help.net"  -> "amazon" | ".com" | "@gift-help" | ".net"
 //
 // Each part is { text, start, end }, with start/end counted within the link.
 
@@ -23,7 +24,11 @@ export function urlParts(url) {
   if (protocol) { push(protocol[0]); rest = url.slice(protocol[0].length); }
   const slash = rest.indexOf('/');
   const host = slash === -1 ? rest : rest.slice(0, slash);
-  host.split('.').forEach((label, i) => push((i ? '.' : '') + label));
+  // an "@" (userinfo trick: "amazon.com@gift-help.net") also starts a new part, so the
+  // real site before it and the actual host after it can be told apart
+  host.split('.').forEach((label, i) => {
+    label.split('@').forEach((piece, j) => push((j ? '@' : (i ? '.' : '')) + piece));
+  });
   if (slash !== -1) push(rest.slice(slash));
   return parts;
 }

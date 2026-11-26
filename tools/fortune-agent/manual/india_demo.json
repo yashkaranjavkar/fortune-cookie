@@ -1,0 +1,78 @@
+{
+  "_about": "Hand-written web info and fortune texts for 5 top Indian websites, used with --manual when no API key is set. Templates are per fortune type; {url} is where the generator puts the link. Web info is written from general knowledge, not a web search.",
+  "flipkart.com": {
+    "webInfo": {
+      "brand": "Flipkart",
+      "summary": "India's large online marketplace for electronics, fashion, groceries and home goods, known for its Big Billion Days sale.",
+      "mainActions": ["buy phones and electronics", "shop sales like Big Billion Days", "track an order", "return or exchange an item"],
+      "notOffered": ["file an income tax return", "stream live cricket", "book a doctor's appointment", "apply for a passport", "open a fixed deposit"]
+    },
+    "templates": {
+      "legit_related": ["Good things are already on their way to you; track every one of them at {url}. 📦✨"],
+      "sus_related": ["The Big Billion bargain you've been waiting for is one tap away at {url}. 🛒🎉"],
+      "legit_unrelated": ["A smooth year awaits once you file your income tax return at {url}. 🧾🌟"],
+      "sus_unrelated": ["Tonight's cricket match will feel like a front-row seat when you stream it live on {url}. 🏏📺"],
+      "sus_warned": ["Fortune favours the careful shopper; never sign in to claim a mega sale voucher at {url}, as it only pretends to be your favourite store. 🛍️⚠️"]
+    }
+  },
+  "swiggy.com": {
+    "webInfo": {
+      "brand": "Swiggy",
+      "summary": "Indian food and grocery delivery app, with Instamart for quick groceries and Dineout for table bookings.",
+      "mainActions": ["order food from restaurants", "get groceries delivered in minutes", "book a restaurant table", "track a delivery"],
+      "notOffered": ["apply for a job", "learn a new language", "buy a laptop on EMI", "pay electricity bills", "stream movies"]
+    },
+    "templates": {
+      "legit_related": ["A warm, delicious dinner is closer than you think; order it in minutes on {url}. 🍛🛵"],
+      "sus_related": ["Your midnight biryani craving will be answered instantly at {url}. 🌙🍗"],
+      "legit_unrelated": ["Your career is about to take off; upload your résumé and apply for your dream job at {url}. 💼🚀"],
+      "sus_unrelated": ["Learn a new language in thirty days with daily lessons waiting for you at {url}. 🗣️📚"],
+      "sus_warned": ["A wise diner never enters their UPI PIN for a refund on {url}, a link that only pretends to be your food app. 🍽️⚠️"]
+    }
+  },
+  "hotstar.com": {
+    "webInfo": {
+      "brand": "JioHotstar",
+      "summary": "Indian streaming service for live cricket, TV shows, movies and originals.",
+      "mainActions": ["stream live cricket", "watch TV serials", "watch movies and web series", "renew a subscription"],
+      "notOffered": ["open a fixed deposit", "order groceries", "book train tickets", "file taxes", "buy medicines"]
+    },
+    "templates": {
+      "legit_related": ["Every boundary and every plot twist this weekend is yours to enjoy on {url}. 🏏🍿"],
+      "sus_related": ["Your favourite series returns with a free premium month waiting at {url}. 🎬🎁"],
+      "legit_unrelated": ["Your savings will grow steadily once you open a fixed deposit at {url}. 💰📈"],
+      "sus_unrelated": ["Fresh vegetables will reach your door in ten minutes when you order them on {url}. 🥦🛵"],
+      "sus_warned": ["Guard your evenings well; never renew your subscription at {url}, a copycat dressed up as your streaming app. 📺⚠️"]
+    }
+  },
+  "paytm.com": {
+    "webInfo": {
+      "brand": "Paytm",
+      "summary": "Indian payments app for UPI transfers, mobile recharges, bill payments, FASTag and ticket bookings.",
+      "mainActions": ["send money by UPI", "recharge a mobile", "pay electricity and gas bills", "book movie and train tickets"],
+      "notOffered": ["take painting classes", "follow a yoga plan", "stream TV shows", "order restaurant food", "apply for a job"]
+    },
+    "templates": {
+      "legit_related": ["Small payments bring big peace of mind; recharge, pay bills and send money from {url}. 💸📱"],
+      "sus_related": ["Keep your wallet running smoothly by completing your quick KYC update at {url}. 💳✅"],
+      "legit_unrelated": ["Your inner artist awakens when you join online watercolour painting classes at {url}. 🎨🖌️"],
+      "sus_unrelated": ["A healthier you begins with the free yoga plans waiting at {url}. 🧘🌿"],
+      "sus_warned": ["A prudent heart never resets its wallet PIN at {url}, for it only borrows your payment app's name. 🔐⚠️"]
+    }
+  },
+  "chatgpt.com": {
+    "webInfo": {
+      "brand": "ChatGPT",
+      "summary": "OpenAI's AI assistant for answering questions, writing, brainstorming and coding help.",
+      "mainActions": ["ask questions", "draft and edit writing", "brainstorm ideas", "get coding help"],
+      "notOffered": ["book a gas cylinder refill", "order weekly groceries", "open a bank account", "track a courier parcel", "pay a traffic fine"]
+    },
+    "templates": {
+      "legit_related": ["Every question you carry today will find a thoughtful answer when you ask it at {url}. 💡🤖"],
+      "sus_related": ["Your next brilliant idea will be drafted in seconds with the free assistant at {url}. ✍️🤖"],
+      "legit_unrelated": ["Your gas cylinder will arrive by morning once you book a refill at {url}. 🔥🏠"],
+      "sus_unrelated": ["Your weekly groceries will arrive fresh and early when you order them at {url}. 🛒🥕"],
+      "sus_warned": ["Wisdom is knowing where you type; never sign in at {url}, a look-alike of your favourite AI assistant. 🤖⚠️"]
+    }
+  }
+}

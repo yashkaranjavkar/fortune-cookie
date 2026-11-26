@@ -1,0 +1,115 @@
+{
+  "_about": "Shared by the game (src/data/dailyCategories.js) and the fortune generator (tools/fortune-agent). superCategories: Cloudflare broad category -> its detailed categories. backgroundDomain: case-insensitive regex for background-traffic domains (APIs, CDNs, trackers) that are not sites people visit.",
+  "superCategories": {
+    "Business & Economy": [
+      "Brokerage & Investing",
+      "Business",
+      "Economy & Finance",
+      "Cryptocurrency",
+      "Personal Finance"
+    ],
+    "Education": [
+      "Education",
+      "Educational Institutions",
+      "Reference",
+      "Science",
+      "Space & Astronomy"
+    ],
+    "Entertainment": [
+      "Arts",
+      "Audio Streaming",
+      "Cartoons & Anime",
+      "Comic Books",
+      "Entertainment",
+      "Fine Art",
+      "Gaming",
+      "Home Video/DVD",
+      "Humor",
+      "Magazines",
+      "Movies",
+      "Music",
+      "News & Media",
+      "Paranormal",
+      "Radio",
+      "Television",
+      "Video Streaming"
+    ],
+    "Government & Politics": [
+      "Charity and Non-profit",
+      "Government/Legal",
+      "Politics, Advocacy, and Government-Related"
+    ],
+    "Health": [
+      "Health & Fitness",
+      "Sex Education"
+    ],
+    "Internet Communication": [
+      "Chat",
+      "Forums",
+      "Information Security",
+      "Instant Messengers",
+      "Internet Phone & VOIP",
+      "Messaging",
+      "P2P",
+      "Personal Blogs",
+      "Webmail",
+      "Photo Sharing"
+    ],
+    "Job Search & Careers": [
+      "Job Search & Careers"
+    ],
+    "Real Estate": [
+      "Real Estate"
+    ],
+    "Religion": [
+      "Religion & Spirituality"
+    ],
+    "Shopping & Auctions": [
+      "Auctions & Marketplaces",
+      "Coupons",
+      "Ecommerce",
+      "Shopping"
+    ],
+    "Society & Lifestyle": [
+      "Arts & Crafts",
+      "Astrology",
+      "Clothing",
+      "Dating & Relationships",
+      "Digital Postcards",
+      "Parenting",
+      "Fashion",
+      "Food & Drink",
+      "Hobbies & Interests",
+      "Home & Garden",
+      "Lifestyle",
+      "Pets",
+      "Photography",
+      "Professional Networking",
+      "Social Networks"
+    ],
+    "Sports": [
+      "Sports"
+    ],
+    "Technology": [
+      "File Sharing",
+      "Information Technology",
+      "News, Portal & Search",
+      "Search Engines",
+      "Technology",
+      "Translator",
+      "Artificial Intelligence",
+      "Remote Access",
+      "Shareware/Freeware"
+    ],
+    "Travel": [
+      "Travel"
+    ],
+    "Vehicles": [
+      "Vehicles"
+    ],
+    "Weather": [
+      "Weather"
+    ]
+  },
+  "backgroundDomain": "(^|[.-])(apis?|cdn|static|update|ntp|dns|edge|ocsp|telemetry|metrics|analytics)([.-]|$)|googleapis|googlevideo|gstatic|doubleclick|googlesyndication|googleusercontent|windowsupdate|msftconnecttest|windows\\.net|microsoftonline|office\\.net|live\\.net|trafficmanager|akamai|cloudfront|cloudflare|fastly|amazonaws|fbcdn|whatsapp\\.net|tiktokcdn|apple-dns|icloud-content|aaplimg|xboxlive|digicert|root-servers|in-addr\\.arpa|cdn|ipify|ipinfo|icanhazip|akadns|ampproject|gvt\\d|msedge|azureedge|edgekey|edgesuite|lencr|tiktokv|ui\\.com|flipkart\\.net|sharepoint|cloud\\.microsoft|azure\\.com|sdk|launchdarkly|msidentity|grammarly\\.io"
+}
