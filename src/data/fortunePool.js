@@ -23,9 +23,35 @@ import generated from './generatedFortunes.json';
 // who picked one of its categories, in one of its countries.
 export const FORTUNE_DOMAINS = generated.sites;
 
+// How hard a fortune is to judge, 1 (easy) to 3 (hard) - a library label (framework
+// M3), used to deal a post-test fortune as hard as the pre-test one it replaces.
+// Worked out from its type and, for a fake URL, how close the fake is to the real one;
+// a generated entry can carry its own `difficulty` (1, 2 or 3) instead.
+//   valid, real URL, text about the site (legit_related)        1
+//   faulty for two reasons at once (sus_unrelated)               1
+//   real URL, text about something else (legit_unrelated)        2 - must read the text
+//   valid despite a fake URL, because it warns (sus_warned)      2
+//   fake URL, text about the site (sus_related) - by the fake:
+//     ip_address, combosquatting (extra words, easy to see)      1
+//     tld_swap, subdomain_spoof, userinfo_path (the right name,
+//       in the wrong place)                                      2
+//     typosquatting, homoglyph (one letter off)                  3
+const ATTACK_DIFFICULTY = { ip_address: 1, combosquatting: 1, tld_swap: 2, subdomain_spoof: 2, userinfo_path: 2, typosquatting: 3, homoglyph: 3 };
+const TYPE_DIFFICULTY = { legit_related: 1, sus_unrelated: 1, legit_unrelated: 2, sus_warned: 2 };
+export function difficultyOf(type, attack) {
+  if (type === 'sus_related') return ATTACK_DIFFICULTY[attack] || 2;
+  return TYPE_DIFFICULTY[type] || 2;
+}
+
+// Where the giveaway is - what gives a faulty fortune away (framework M3 label):
+//   'url'      the link is a fake (sus_related, sus_unrelated)
+//   'context'  the link is real but has no business in that sentence (legit_unrelated)
+//   null       nothing - the fortune is valid
+const GIVEAWAY = { sus_related: 'url', sus_unrelated: 'url', legit_unrelated: 'context' };
+
 // One fortune object per entry:
 //   { id, type, domain, brand, categories, countries, textType, urlType, verdict,
-//     attack, url, text, invalidPart, suspiciousPart, ... }
+//     attack, url, text, invalidPart, suspiciousPart, difficulty, giveaway, ... }
 // id is `ag-<website>-<type>-<hash>` - analytics records it, and a re-run that makes
 // the same link and sentence keeps it. invalidPart, what the player should highlight
 // when marking a faulty fortune, is the link: either it's a fake, or it has no
@@ -33,5 +59,12 @@ export const FORTUNE_DOMAINS = generated.sites;
 // Marking Bench expects to be marked (see invalidRangeOf in src/utils/fortuneGrading.js).
 export const FORTUNE_POOL = (generated.fortunes || []).map((f) => {
   const site = FORTUNE_DOMAINS[f.domain] || {};
-  return { ...f, brand: site.brand || f.domain, categories: site.categories || [], countries: site.countries };
+  return {
+    ...f,
+    brand: site.brand || f.domain,
+    categories: site.categories || [],
+    countries: site.countries,
+    difficulty: [1, 2, 3].includes(f.difficulty) ? f.difficulty : difficultyOf(f.type, f.attack),
+    giveaway: GIVEAWAY[f.type] || null,
+  };
 });

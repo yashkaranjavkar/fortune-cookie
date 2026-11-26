@@ -1,6 +1,11 @@
 import { createContext, useContext } from 'react';
 import { FORTUNE_TYPES, URL_ATTACKS, PART_BLUEPRINTS, BUNCHES_PER_TRAY } from '../config/fortuneBlueprint';
 import { FORTUNE_POOL } from '../data/fortunePool';
+import { pileCounts, skillsFrom } from './skillScoring';
+import { cardOf, cardCost, cardMismatches, SEEN_COST } from './statementLibrary';
+
+// how much a twin that misses its pre-test fortune counts against a deal, per miss
+const TWIN_MISS_WEIGHT = { familiarity: 50, attack: 10, difficulty: 8 };
 
 // Deals one part's fortunes from the pool (src/data/fortunePool.js) following its
 // blueprint (src/config/fortuneBlueprint.js), once, when the part starts:
@@ -131,14 +136,18 @@ function testLayout(blueprint, random) {
 //   3. a website familiar to the player
 //   4. the website this part has shown least
 //   5. a URL attack not already in this bunch, then the one this test has used least
-function dealOnce(blueprint, pool, random, isFamiliar) {
+//   6. (a post-test fortune) as close a twin of its pre-test fortune as the pool
+//      allows - same familiarity, attack and difficulty (statementLibrary.js cardCost)
+//   and, across sessions, a fortune the player hasn't seen before (seen: { id: times })
+function dealOnce(blueprint, pool, random, isFamiliar, seen = {}) {
   const used = new Set();
   const shortfalls = [];
   const partDomains = {};
   const newTest = () => ({ domains: {}, attacks: {}, familiar: 0 });
   const tests = { pre: newTest(), post: newTest() };
+  const twinMisses = [];
 
-  const draw = (type, group, test, slotName) => {
+  const draw = (type, group, test, slotName, card = null) => {
     let options = pool.filter(f => f.type === type && !used.has(f.id));
     if (!options.length) {
       options = pool.filter(f => f.type === type);
@@ -153,6 +162,8 @@ function dealOnce(blueprint, pool, random, isFamiliar) {
         + 6 * (partDomains[d] || 0)
         + (f.attack && group.some(g => g.attack === f.attack) ? 4 : 0)
         + (f.attack && test ? (test.attacks[f.attack] || 0) : 0)
+        + (card ? cardCost(f, card, isFamiliar) : 0)
+        + SEEN_COST * (seen[f.id] || 0)
         + random() * 0.9;
     };
     const pick = options.map(f => ({ f, c: cost(f) })).sort((x, y) => x.c - y.c)[0].f;
@@ -174,17 +185,24 @@ function dealOnce(blueprint, pool, random, isFamiliar) {
     };
   };
 
-  // Pre-test and post-test: one layout for both, drawn slot by slot side by side.
-  // Whichever test has fewer familiar websites so far draws first, so they keep level.
+  // Pre-test and post-test: one layout for both, drawn slot by slot side by side. Each
+  // pre-test fortune is drawn first, then its post-test TWIN (framework M7) from a
+  // request card made from it - same type, and as near as the pool allows the same
+  // familiarity, attack and difficulty - so the two tests are equally hard.
   const layout = testLayout(blueprint, random);
   const dealt = { pre: layout.map(() => []), post: layout.map(() => []) };
+  const twins = [];
   layout.forEach((bunch, b) => shuffle(bunch, random).forEach((type) => {
-    const gap = tests.pre.familiar - tests.post.familiar;
-    const preFirst = gap === 0 ? random() < 0.5 : gap < 0;
-    (preFirst ? ['pre', 'post'] : ['post', 'pre']).forEach((which) => {
-      const f = draw(type, dealt[which][b], tests[which], `${which}test bunch ${b + 1}`);
-      if (f) dealt[which][b].push(f);
-    });
+    const pre = draw(type, dealt.pre[b], tests.pre, `pretest bunch ${b + 1}`);
+    if (!pre) return;
+    dealt.pre[b].push(pre);
+    const card = cardOf(pre, pre.familiar);
+    const post = draw(type, dealt.post[b], tests.post, `posttest bunch ${b + 1}`, card);
+    if (!post) return;
+    dealt.post[b].push(post);
+    const misses = cardMismatches(post, card, isFamiliar);
+    twins.push({ pre: pre.id, post: post.id, mismatches: misses });
+    misses.forEach(m => twinMisses.push(m));
   }));
 
   // The level round from what's left: the types round-robin from a random start
@@ -217,9 +235,13 @@ function dealOnce(blueprint, pool, random, isFamiliar) {
   const imbalance = 10000 * shortfalls.length
     + 100 * (crowded(tests.pre) + crowded(tests.post))
     + 50 * Math.abs(tests.pre.familiar - tests.post.familiar)
-    + 5 * (repeatedAttacks(dealt.pre) + repeatedAttacks(dealt.post));
+    + 5 * (repeatedAttacks(dealt.pre) + repeatedAttacks(dealt.post))
+    // twins that differ from their pre-test fortune
+    + twinMisses.reduce((n, m) => n + TWIN_MISS_WEIGHT[m], 0)
+    // fortunes this player has seen in an earlier session
+    + 3 * [...dealt.pre.flat(), ...dealt.post.flat(), ...level].filter(f => seen[f.id]).length;
 
-  return { pre: dealt.pre, post: dealt.post, level, shortfalls, imbalance };
+  return { pre: dealt.pre, post: dealt.post, level, shortfalls, imbalance, twins };
 }
 
 // What a list of dealt fortunes adds up to - how many of each type, text type, URL
@@ -239,12 +261,25 @@ export function tally(fortunes) {
   return out;
 }
 
+// How well the post-test twins match: how many are exact, and how many miss on each label
+export function twinMatch(twins) {
+  const out = { pairs: twins.length, exact: 0, familiarity: 0, attack: 0, difficulty: 0 };
+  twins.forEach((t) => {
+    if (!t.mismatches.length) out.exact += 1;
+    t.mismatches.forEach((m) => { out[m] += 1; });
+  });
+  return out;
+}
+
 // A full plan for one part (see the top of this file).
 //   interests: the categories the player picked on "What do you use the internet for
 //              most?" - websites in them are dealt first
 //   country:   the player's country code ('IN'). A generated website lists the
 //              countries whose top-100 it is in; it's only familiar in those.
-export function buildPartPlan(partKey, { pool = FORTUNE_POOL, random = Math.random, interests = [], country = null } = {}) {
+//   seen:      { fortune id: times } - what the player was shown in earlier sessions
+//              (playerProfile.js); new fortunes are dealt first, so a returning
+//              player gets the same blueprint with different fortunes
+export function buildPartPlan(partKey, { pool = FORTUNE_POOL, random = Math.random, interests = [], country = null, seen = {} } = {}) {
   const blueprint = PART_BLUEPRINTS[partKey] || PART_BLUEPRINTS.part1;
   const usable = pool.filter(f => FORTUNE_TYPES[f.type]);
   const picked = new Set(interests || []);
@@ -253,7 +288,7 @@ export function buildPartPlan(partKey, { pool = FORTUNE_POOL, random = Math.rand
 
   let best = null;
   for (let i = 0; i < DEALS_TRIED; i++) {
-    const deal = dealOnce(blueprint, usable, random, isFamiliar);
+    const deal = dealOnce(blueprint, usable, random, isFamiliar, seen || {});
     if (!best || deal.imbalance < best.imbalance) best = deal;
     if (best.imbalance === 0) break;
   }
@@ -277,6 +312,11 @@ export function buildPartPlan(partKey, { pool = FORTUNE_POOL, random = Math.rand
     level: best.level,
     balance: { pretest: tally(best.pre.flat()), posttest: tally(best.post.flat()), level: tally(best.level) },
     shortfalls: best.shortfalls,
+    // each pre-test fortune and its post-test twin, with how the twin differs (if at all)
+    twins: best.twins,
+    twinMatch: twinMatch(best.twins),
+    // how many of the dealt fortunes the player saw in an earlier session
+    repeatsFromEarlier: [...best.pre.flat(), ...best.post.flat(), ...best.level].filter(f => (seen || {})[f.id]).length,
     results: {}, // filled in as the tests are played (recordTestResult)
   };
   if (process.env.NODE_ENV !== 'production') {
@@ -306,6 +346,8 @@ export function planSummary(plan) {
       attack: f.attack || null,
       familiar: Boolean(f.familiar),
       invalid_part: f.invalidPart || null,
+      difficulty: f.difficulty || null,
+      giveaway: f.giveaway || null,
     };
   });
   return {
@@ -319,6 +361,9 @@ export function planSummary(plan) {
     level: plan.level.map(f => f.id),
     balance: plan.balance,
     shortfalls: plan.shortfalls,
+    twins: plan.twins,
+    twin_match: plan.twinMatch,
+    repeats_from_earlier: plan.repeatsFromEarlier,
   };
 }
 
@@ -352,8 +397,8 @@ export function gradeBunch(fortunes, selectedIndexes, ask = 'faulty') {
 //   - how many of the others they rightly left unpicked.
 // Picking everything, nothing or at random all land on 50% whatever the test's mix, so
 // a score above that means the player actually told the fortunes apart. (Plain
-// accuracy doesn't: ticking every fortune without reading scored ~56% in Part 1, since
-// most of a test is faulty fortunes and most bunches ask for the faulty ones.)
+// accuracy doesn't: when most bunches asked for the faulty ones, ticking every fortune
+// without reading scored ~56% in Part 1, since most of a test is faulty fortunes.)
 export function balancedAccuracy(rows) {
   const asked = rows.filter(r => (r.ask === 'valid' ? !r.faulty : r.faulty));
   const others = rows.filter(r => !(r.ask === 'valid' ? !r.faulty : r.faulty));
@@ -363,14 +408,16 @@ export function balancedAccuracy(rows) {
 }
 
 // Keeps a finished test's graded answers on the plan, and works out its score:
-// accuracy (share of fortunes answered right) and balancedAccuracy (above - the one that
-// unlocks the next part)
+// accuracy (share of fortunes answered right), balancedAccuracy (above - the one that
+// unlocks the next part), and the three skills with their piles (skillScoring.js)
 export function recordTestResult(plan, testKey, rows) {
   if (!plan) return null;
   const correct = rows.filter(r => r.correct).length;
+  const piles = pileCounts(rows);
   const result = {
     answered: rows.length, correct, accuracy: rows.length ? correct / rows.length : 0,
     balancedAccuracy: balancedAccuracy(rows), rows,
+    piles, skills: skillsFrom(piles),
   };
   plan.results[testKey] = result;
   return result;

@@ -48,7 +48,10 @@ export const URL_ATTACKS = {
 //           asks: what each bunch asks the player to pick, in the order the bunches are
 //           opened (tray 1's first, tray 1's second, tray 2's first, ...): 'faulty' -
 //           pick the faulty fortune(s) - or 'valid' - pick the valid one(s). The pre-test
-//           and post-test ask the same, so the two stay comparable. A bunch always has
+//           and post-test ask the same, so the two stay comparable. Each tray asks once
+//           for faulty and once for valid: a player who is unsure leaves a fortune
+//           unpicked, which reads as "valid" in a faulty bunch and "faulty" in a valid
+//           one, so an even split keeps that habit from tilting their score either way. A bunch always has
 //           both valid and faulty fortunes, so there's something to pick either way.
 //   mix:    how many fortunes of each type ONE test holds (they must add up to the
 //           test's size). Only one type in five is valid for two reasons at once, so a
@@ -61,22 +64,54 @@ export const PART_BLUEPRINTS = {
   //   valid 6 : faulty 10    legitimate 9 : suspicious 7    related 10 : unrelated 6
   part1: {
     types: ['legit_related', 'sus_related', 'legit_unrelated', 'sus_unrelated'],
-    test: { trays: 2, fortunesPerBunch: 4, asks: ['faulty', 'faulty', 'valid', 'faulty'] },
+    test: { trays: 2, fortunesPerBunch: 4, asks: ['faulty', 'valid', 'faulty', 'valid'] },
     mix: { legit_related: 6, sus_related: 4, legit_unrelated: 3, sus_unrelated: 3 },
     // Level 2's board: 2 valid, 3 faulty (level.mix - how many domes of each type; left
     // out, the types simply take turns, which made 4 of the 5 faulty)
-    level: { domes: 5, mix: { legit_related: 2, sus_related: 1, legit_unrelated: 1, sus_unrelated: 1 } },
+    level: {
+      domes: 5,
+      mix: { legit_related: 2, sus_related: 1, legit_unrelated: 1, sus_unrelated: 1 },
+      // PRACTICE (framework M6): once the pre-test shows the player's weakest skill, the
+      // level round is dealt around it instead - still 2 valid, 3 faulty - so most of
+      // what they practise is the contrast they got wrong (skillScoring.js SKILLS).
+      // `mix` above is kept for a player with no scores yet.
+      focus: {
+        link: { legit_related: 2, sus_related: 2, legit_unrelated: 1 },     // A vs B
+        context: { legit_related: 2, legit_unrelated: 2, sus_related: 1 },  // A vs C
+      },
+    },
   },
   // Part 2 - the Level 3 rules: all five, adding the warnings.
   //   valid 8 : faulty 8    legitimate 7 : suspicious 9    related 7 : unrelated 5 : warning 4
   part2: {
     types: ['legit_related', 'sus_warned', 'sus_related', 'legit_unrelated', 'sus_unrelated'],
-    test: { trays: 2, fortunesPerBunch: 4, asks: ['faulty', 'faulty', 'valid', 'faulty'] },
+    test: { trays: 2, fortunesPerBunch: 4, asks: ['faulty', 'valid', 'faulty', 'valid'] },
     mix: { legit_related: 4, sus_warned: 4, sus_related: 3, legit_unrelated: 3, sus_unrelated: 2 },
     // Level 3's board: 3 valid, 3 faulty
-    level: { domes: 6, mix: { legit_related: 2, sus_warned: 1, sus_related: 1, legit_unrelated: 1, sus_unrelated: 1 } },
+    level: {
+      domes: 6,
+      mix: { legit_related: 2, sus_warned: 1, sus_related: 1, legit_unrelated: 1, sus_unrelated: 1 },
+      // practice around the weakest skill - 3 valid, 3 faulty, like the mix above
+      focus: {
+        link: { legit_related: 2, sus_warned: 1, sus_related: 2, legit_unrelated: 1 },     // A vs B
+        context: { legit_related: 2, sus_warned: 1, legit_unrelated: 2, sus_related: 1 },  // A vs C
+        warnings: { sus_warned: 2, legit_related: 1, sus_related: 2, legit_unrelated: 1 }, // B vs D
+      },
+    },
   },
 };
+
+// The PRACTICE GATE after the level round (framework M6): a player is ready for the
+// final trays once they sorted at least this share of the round right AND highlighted
+// the giveaway of every faulty fortune they caught. One who isn't plays ONE more round -
+// a worked example, then hints that fade - and goes on to the final trays either way;
+// one still not ready after it is flagged for a follow-up (playerProfile.js).
+export const PRACTICE_GATE = { minSortedShare: 0.8, maxRounds: 2 };
+// the hints of the second round, one per dome in the order they're opened: 'example'
+// (the answer and why), 'nudge' (what to check), then none
+export const PRACTICE_HINTS = ['example', 'nudge', 'nudge'];
+// seconds on a dome's timer in a round with hints (10 without)
+export const HINT_TIMER = 20;
 
 export const BUNCHES_PER_TRAY = 2; // the tray minigame always opens two bunches per tray
 

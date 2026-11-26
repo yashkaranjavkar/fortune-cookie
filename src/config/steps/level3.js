@@ -14,6 +14,7 @@ import {
   InvalidURLThreeSequence
 } from '../../components/Level3GameInstructions';
 import { walkStep, roomIntroStep } from './transitionSteps';
+import { practiceReturnSteps, recordGate, levelDoneGate } from './practiceSteps';
 
 // Level 3's screen order: rules -> 6-cookie sorting game -> mark -> inspect -> results.
 // Reorder, insert, or remove entries here to change the flow - nothing else references
@@ -35,6 +36,9 @@ export const LEVEL3_STEPS = [
     blurb: 'Farewell party order: 600 cookies. Spot the faulty fortunes in these 6 samples.',
     duration: 4600,
   }),
+
+  // practice round 2 only: back to the line (src/config/steps/practiceSteps.js)
+  ...practiceReturnSteps('line2'),
 
   {
     key: 'game',
@@ -85,24 +89,29 @@ export const LEVEL3_STEPS = [
         markedFortunes={ctx.markedFortunes}
         approvedItems={ctx.approvedItems}
         total={6} /* fortunes dealt (Level3Game TOTAL): unsorted ones are charged as spoilt */
-        onNext={(finalSortingScore) => { ctx.setSortingScore(finalSortingScore); nav.next(); }}
+        onNext={(finalSortingScore) => { ctx.setSortingScore(finalSortingScore); recordGate(ctx, 6); nav.next(); }}
       />
     )
   },
 
   {
     key: 'levelDone',
-    render: (ctx, nav) => (
-      <LevelDoneScreen
-        batchName="Farewell Party batch"
-        sorted={ctx.faultyItems.length + ctx.approvedItems.length}
-        total={6}
-        incentive={ctx.sortingScore + ctx.inspectionScore}
-        maxIncentive={(ctx.faultyItems.length + ctx.approvedItems.length + ctx.faultyItems.length) * 1000}
-        /* no Replay: it dealt the same six fortunes again, so a second go scored on memory */
-        onNext={ctx.onComplete}
-        nextLabel="Next"
-      />
-    )
+    // after the practice gate: on to the final trays, or (not yet ready) one more round
+    render: (ctx, nav) => {
+      const done = levelDoneGate(ctx, nav);
+      return (
+        <LevelDoneScreen
+          batchName="Farewell Party batch"
+          sorted={ctx.faultyItems.length + ctx.approvedItems.length}
+          total={6}
+          incentive={ctx.sortingScore + ctx.inspectionScore}
+          maxIncentive={(ctx.faultyItems.length + ctx.approvedItems.length + ctx.faultyItems.length) * 1000}
+          /* no Replay: it dealt the same six fortunes again, so a second go scored on memory */
+          note={done.note}
+          onNext={done.onNext}
+          nextLabel={done.nextLabel}
+        />
+      );
+    }
   },
 ];
