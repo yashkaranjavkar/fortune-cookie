@@ -60,7 +60,7 @@ function describe(ev) {
     case 'fortune_timed_out': return `Ran out of time on "${clip(d.fortune, 50)}"`;
     case 'sorting_round_complete': return `Finished sorting: ${d.correct} right, ${d.wrong} wrong, ${d.timed_out} timed out`;
     case 'marking_intro_skipped': return 'Skipped the marking instructions';
-    case 'fortune_marked': return `Marked "${d.marked_text}"`;
+    case 'fortune_marked': return d.marked_kind === 'sentence' ? 'Marked the sentence' : `Marked "${d.marked_text}"`;
     case 'fortune_mark_removed': return 'Removed a mark';
     case 'marking_submitted': return `Sent ${d.marked_count}/${d.item_count} marked fortunes${d.auto_submitted ? ' (time ran out)' : ''}`;
     case 'inspection_revealed': return `Inspection: ${d.tier} (${d.points >= 0 ? '+' : ''}${d.points})`;

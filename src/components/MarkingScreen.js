@@ -18,7 +18,9 @@ const HighlighterIcon = () => (
 );
 
 // The player marks a fortune by tapping parts of its link (utils/urlParts.js) rather
-// than dragging over any stretch of text. A mark is one unbroken run of parts,
+// than dragging over any stretch of text - or by marking its sentence (the words around
+// the link, as one piece), for a fortune whose link is real but whose sentence has
+// nothing to do with that website. A link mark is one unbroken run of parts,
 // range = { from, to } (part indexes), or null:
 //   - tap an unmarked part next to the run: the run grows to take it in
 //   - tap the first or last part of the run: it drops out (the last one clears it)
@@ -34,27 +36,52 @@ export function pickPart(range, k) {
   return { from: k, to: k };
 }
 
-// The mark as the rest of the game keeps it: { text, start } within the fortune's text
-function markOf(fortune, range) {
+// The mark as the rest of the game keeps it: { text, start, kind } within the fortune's
+// text. kind 'link' - a run of the link's parts; kind 'sentence' - the sentence itself
+// (everything but the link: for a real link in a sentence that has nothing to do with
+// that website, the sentence is what's wrong - see markTargetOf in fortuneGrading.js).
+// A sentence mark is kept as the whole text, starting at 0.
+function markOf(fortune, range, sentence) {
+  if (sentence) return { text: fortune.text, start: 0, kind: 'sentence' };
   const link = range && findLink(fortune);
   if (!link) return null;
   const parts = urlParts(link.url);
   const first = parts[range.from];
   const last = parts[range.to];
   if (!first || !last) return null;
-  return { text: link.url.slice(first.start, last.end), start: link.start + first.start };
+  return { text: link.url.slice(first.start, last.end), start: link.start + first.start, kind: 'link' };
 }
 
-// A fortune with its link split into tappable parts. A fortune with no link in it
-// shows as plain text (it can only be called "nothing wrong").
-function MarkableFortune({ fortune, range, onPick }) {
+// The words around the link: tapping them marks (or unmarks) the whole sentence. A span
+// rather than a button, so a long sentence still wraps like the rest of the text.
+function SentencePart({ text, on, onToggle }) {
+  if (!text) return null;
+  return (
+    <span
+      className={`mark-sentence${on ? ' marked' : ''}`}
+      role="button"
+      tabIndex={0}
+      aria-pressed={on}
+      aria-label={on ? 'Unmark the sentence' : 'Mark the sentence'}
+      onClick={onToggle}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle(); } }}
+      data-sound="none"
+    >
+      {text}
+    </span>
+  );
+}
+
+// A fortune with its link split into tappable parts, and its sentence tappable as one
+// piece. A fortune with no link in it is all sentence.
+function MarkableFortune({ fortune, range, sentence, onPick, onSentence }) {
   const text = fortune.text;
   const link = findLink(fortune);
-  if (!link) return text;
+  if (!link) return <SentencePart text={text} on={sentence} onToggle={onSentence} />;
   const parts = urlParts(link.url);
   return (
     <>
-      {text.slice(0, link.start)}
+      <SentencePart text={text.slice(0, link.start)} on={sentence} onToggle={onSentence} />
       <span className="mark-url">
         {parts.map((p, k) => {
           const on = !!range && k >= range.from && k <= range.to;
@@ -73,7 +100,7 @@ function MarkableFortune({ fortune, range, onPick }) {
           );
         })}
       </span>
-      {text.slice(link.start + link.url.length)}
+      <SentencePart text={text.slice(link.start + link.url.length)} on={sentence} onToggle={onSentence} />
     </>
   );
 }
@@ -83,8 +110,11 @@ export default function MarkingScreen({ faultyItems, onNext }) {
   const [timer, setTimer] = useState(30);
   // which parts of each fortune's link are marked: { from, to } | null (see pickPart)
   const [ranges, setRanges] = useState(new Array(itemCount).fill(null));
-  // the same marks as { text, start } in the fortune's text, for grading and analytics
-  const highlights = ranges.map((r, i) => markOf(faultyItems[i], r));
+  // whether each fortune's sentence is marked instead (a fortune has one mark: the
+  // sentence, or a run of its link - marking one clears the other)
+  const [sentences, setSentences] = useState(new Array(itemCount).fill(false));
+  // the same marks as { text, start, kind } in the fortune's text, for grading and analytics
+  const highlights = ranges.map((r, i) => markOf(faultyItems[i], r, sentences[i]));
   // "Nothing wrong with this one": for a fortune that shouldn't have gone into the
   // Faulty tray - it counts as dealt with, with nothing marked
   const [cleared, setCleared] = useState(new Array(itemCount).fill(false));
@@ -131,14 +161,16 @@ export default function MarkingScreen({ faultyItems, onNext }) {
 
   // Tapping a part of a fortune's link marks or unmarks it (see pickPart)
   const handlePick = (index, k) => {
-    const next = pickPart(ranges[index], k);
+    // a link mark replaces a sentence mark: start the run afresh from this part
+    const next = pickPart(sentences[index] ? null : ranges[index], k);
     const before = highlights[index];
-    const after = markOf(faultyItems[index], next);
+    const after = markOf(faultyItems[index], next, false);
     if (after) {
       track('fortune_marked', {
         index,
         fortune: faultyItems[index].text,
         marked_text: after.text,
+        marked_kind: 'link',
         replaced: before ? before.text : null,
         start: after.start,
         parts: [next.from, next.to],
@@ -150,14 +182,45 @@ export default function MarkingScreen({ faultyItems, onNext }) {
       playSound('highlight-remove');
     }
     setRanges(prev => prev.map((r, i) => (i === index ? next : r)));
+    setSentences(prev => prev.map((s, i) => (i === index ? false : s)));
     if (next) setCleared(prev => prev.map((c, i) => (i === index ? false : c)));
+  };
+
+  // Marking the sentence: for a fortune whose link is real but whose sentence has
+  // nothing to do with that website. Replaces any link mark; tapping again clears it.
+  const toggleSentence = (index) => {
+    const on = !sentences[index];
+    const before = highlights[index];
+    if (on) {
+      track('fortune_marked', {
+        index,
+        fortune: faultyItems[index].text,
+        marked_text: faultyItems[index].text,
+        marked_kind: 'sentence',
+        replaced: before ? before.text : null,
+        start: 0,
+        time_into_marking_ms: markTimer.current(),
+      });
+      playSound('select');
+    } else {
+      track('fortune_mark_removed', { index, fortune: faultyItems[index].text, removed_text: before ? before.text : null, marked_kind: 'sentence' });
+      playSound('highlight-remove');
+    }
+    setSentences(prev => prev.map((s, i) => (i === index ? on : s)));
+    if (on) {
+      setRanges(prev => prev.map((r, i) => (i === index ? null : r)));
+      setCleared(prev => prev.map((c, i) => (i === index ? false : c)));
+    }
   };
 
   const toggleCleared = (index) => {
     const on = !cleared[index];
     track('fortune_marked_nothing_wrong', { index, fortune: faultyItems[index].text, on, time_into_marking_ms: markTimer.current() });
     setCleared(prev => prev.map((c, i) => (i === index ? on : c)));
-    if (on) setRanges(prev => prev.map((r, i) => (i === index ? null : r)));
+    if (on) {
+      setRanges(prev => prev.map((r, i) => (i === index ? null : r)));
+      setSentences(prev => prev.map((s, i) => (i === index ? false : s)));
+    }
     playSound('select');
   };
 
@@ -170,6 +233,8 @@ export default function MarkingScreen({ faultyItems, onNext }) {
       fullText: fortune.text,
       markedText: highlights[i] ? highlights[i].text : null,
       markedStart: highlights[i] ? highlights[i].start : null,
+      // 'link' | 'sentence' | null - grading needs to know which was marked
+      markedKind: highlights[i] ? highlights[i].kind : null,
       calledFine: Boolean(cleared[i]),
       isPhishy: fortune.isPhishy,
       invalidPart: fortune.invalidPart,
@@ -182,7 +247,7 @@ export default function MarkingScreen({ faultyItems, onNext }) {
       textType: fortune.textType || null
     }));
     track('marking_submitted', {
-      items: data.map(d => ({ fortune: d.fullText, marked_text: d.markedText || null, called_fine: d.calledFine, is_phishy: typeof d.isPhishy === 'boolean' ? d.isPhishy : null, invalid_part: d.invalidPart || null })),
+      items: data.map(d => ({ fortune: d.fullText, marked_text: d.markedText || null, marked_kind: d.markedKind, called_fine: d.calledFine, is_phishy: typeof d.isPhishy === 'boolean' ? d.isPhishy : null, invalid_part: d.invalidPart || null })),
       marked_count: data.filter(d => d.markedText).length,
       item_count: data.length,
       auto_submitted: autoSubmitted === true,
@@ -202,7 +267,7 @@ export default function MarkingScreen({ faultyItems, onNext }) {
 
       <div className="marking-instruction">
         <HighlighterIcon />
-        Tap the parts of the link that look wrong to mark them &mdash; or say there&rsquo;s nothing wrong with it
+        Mark what&rsquo;s wrong: tap the faulty part of the link, or mark the sentence if it doesn&rsquo;t fit the website &mdash; or say there&rsquo;s nothing wrong
       </div>
 
       <div className="marking-list">
@@ -212,21 +277,36 @@ export default function MarkingScreen({ faultyItems, onNext }) {
               <MarkableFortune
                 fortune={faultyItems[index]}
                 range={ranges[index]}
+                sentence={sentences[index]}
                 onPick={(k) => handlePick(index, k)}
+                onSentence={() => toggleSentence(index)}
               />
               {highlights[index] && (
-                <span className="mark-hint">Tap the marked parts again to unmark them</span>
+                <span className="mark-hint">
+                  {sentences[index] ? 'Tap the sentence again to unmark it' : 'Tap the marked parts again to unmark them'}
+                </span>
               )}
             </div>
-            <button
-              type="button"
-              className={`marking-none${cleared[index] ? ' on' : ''}`}
-              aria-pressed={cleared[index]}
-              onClick={() => toggleCleared(index)}
-              data-sound="none"
-            >
-              {cleared[index] ? '✓ Nothing wrong with this one' : 'Nothing wrong with this one'}
-            </button>
+            <div className="marking-actions">
+              <button
+                type="button"
+                className={`marking-none${sentences[index] ? ' on' : ''}`}
+                aria-pressed={sentences[index]}
+                onClick={() => toggleSentence(index)}
+                data-sound="none"
+              >
+                {sentences[index] ? '✓ Sentence marked' : 'Mark the sentence'}
+              </button>
+              <button
+                type="button"
+                className={`marking-none${cleared[index] ? ' on' : ''}`}
+                aria-pressed={cleared[index]}
+                onClick={() => toggleCleared(index)}
+                data-sound="none"
+              >
+                {cleared[index] ? '✓ Nothing wrong with this one' : 'Nothing wrong with this one'}
+              </button>
+            </div>
           </div>
         ))}
       </div>

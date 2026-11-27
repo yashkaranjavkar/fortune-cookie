@@ -94,7 +94,8 @@ const EVENT_CATALOG = {
   marking_intro_skipped: { use: 'insight', fields: ['level'] },
 
   /* ---------- Levels: marking & inspection ---------- */
-  fortune_marked: { use: 'difficulty', fields: ['index', 'fortune', 'marked_text', 'replaced', 'time_into_marking_ms'] },
+  // marked_kind: 'link' (a run of the link's parts) | 'sentence' (the words around the link)
+  fortune_marked: { use: 'difficulty', fields: ['index', 'fortune', 'marked_text', 'marked_kind', 'replaced', 'time_into_marking_ms'] },
   fortune_mark_removed: { use: 'difficulty', fields: ['index', 'fortune', 'removed_text'] },
   fortune_marked_nothing_wrong: { use: 'difficulty', fields: ['index', 'fortune', 'on', 'time_into_marking_ms'] },
   marking_submitted: {
@@ -102,7 +103,7 @@ const EVENT_CATALOG = {
     fields: ['items', 'marked_count', 'item_count', 'auto_submitted', 'time_left_s', 'decision_ms'],
   },
   // tier: correct | partial | cleared (a valid fortune left unmarked: a sorting slip caught, ₹0) | wrong
-  inspection_revealed: { use: 'difficulty', fields: ['index', 'fortune', 'marked_text', 'invalid_part', 'tier', 'points'] },
+  inspection_revealed: { use: 'difficulty', fields: ['index', 'fortune', 'marked_text', 'marked_kind', 'invalid_part', 'tier', 'points'] },
   inspection_complete: { use: 'difficulty', fields: ['total_points', 'tiers'] },
   // tiers include spoilt: fortunes whose timer ran out (−₹800 each)
   sorting_scored: { use: 'difficulty', fields: ['total_points', 'tiers'] },

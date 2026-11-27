@@ -89,8 +89,8 @@ export function TorchInspectScreen({ markedFortunes, onNext }) {
   // what is actually wrong with this fortune (or that nothing is), in one line
   const why = !currentFortune.isPhishy
     ? (currentFortune.isPhishy === false ? 'Nothing is wrong with this fortune - it belonged in the Approved tray.' : null)
-    : currentFortune.urlType === 'legitimate' ? 'The link is real, but this fortune has nothing to do with that website.'
-      : currentFortune.urlType === 'suspicious' ? 'The link is a fake of the real website.'
+    : currentFortune.urlType === 'legitimate' ? 'The link is real, but the sentence has nothing to do with that website - the sentence is what to mark.'
+      : currentFortune.urlType === 'suspicious' ? 'The link is a fake of the real website - the fake part of the link is what to mark.'
         : null;
 
   const tierCounts = useRef({ correct: 0, partial: 0, wrong: 0 });
@@ -101,6 +101,7 @@ export function TorchInspectScreen({ markedFortunes, onNext }) {
       index: currentIndex,
       fortune: currentFortune.fullText,
       marked_text: currentFortune.markedText || null,
+      marked_kind: currentFortune.markedKind || null,
       invalid_part: currentFortune.invalidPart || null,
       tier,
       points: REWARD_AMOUNT[tier],

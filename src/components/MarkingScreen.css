@@ -68,9 +68,10 @@
   color: var(--ff-cream-text, #F2CF7A);
 }
 
-/* "Nothing wrong with this one" - a quiet button under each fortune */
+/* "Mark the sentence" and "Nothing wrong with this one" - quiet buttons under each fortune */
 .marking-screen .marking-row { display: flex; flex-direction: column; align-items: flex-end; }
 .marking-screen .marking-row .fortune-paper { align-self: stretch; }
+.marking-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .marking-none {
   margin: 4px 0 0;
   padding: 3px 10px;
@@ -113,6 +114,19 @@
   background-color: #b3e5fc; /* the blue highlighter */
   background-image: none;
 }
+/* The words around the link: tapping them marks the whole sentence (both sides of the
+   link at once), with the same blue marker. No underline - the link stays the thing
+   that looks tappable part by part. */
+.mark-sentence {
+  cursor: pointer;
+  border-radius: 3px;
+  transition: background-color 0.12s;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.mark-sentence:hover { background-color: color-mix(in srgb, var(--yellow-light) 45%, #fff); }
+.mark-sentence:focus-visible { outline: 2px solid var(--orange-deep); outline-offset: 1px; }
+.mark-sentence.marked { background-color: #b3e5fc; }
 .mark-part.run-start { border-top-left-radius: 3px; border-bottom-left-radius: 3px; }
 .mark-part.run-end { border-top-right-radius: 3px; border-bottom-right-radius: 3px; }
 .mark-hint {
