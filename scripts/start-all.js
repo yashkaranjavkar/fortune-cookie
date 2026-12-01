@@ -49,6 +49,9 @@ function start(s) {
     cwd: ROOT,
     shell: true,
     env: { ...process.env, FORCE_COLOR: '1' },
+    // macOS / Linux: its own process group, so stopAll() can stop it together with
+    // everything it started (process.kill(-pid) only works on a group leader)
+    detached: process.platform !== 'win32',
   });
   pipe(child.stdout, s);
   pipe(child.stderr, s);
@@ -75,6 +78,7 @@ function stopAll() {
 }
 process.on('SIGINT', stopAll);
 process.on('SIGTERM', stopAll);
+process.on('SIGHUP', stopAll); // macOS / Linux: the terminal window was closed
 
 (async () => {
   for (const s of SERVICES) {
